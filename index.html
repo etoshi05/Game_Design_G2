@@ -1,30 +1,33 @@
 
 <!doctype html>
 <html lang="zh-Hant">
+
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
-  <title>首頁｜夜路・番婆</title>
-
-  <!-- 網站分頁 Logo -->
   <link rel="icon" type="image/png" href="assets/logo/logo.png">
+  <title>故事背景｜夜路・番婆</title>
 
   <link rel="stylesheet" href="css/common.css">
-  <link rel="stylesheet" href="css/home.css">
+  <link rel="stylesheet" href="css/story.css">
+  <link rel="stylesheet" href="css/music.css">
 </head>
 
 <body>
+
+  <!-- 導覽列 -->
   <header class="topbar">
     <div class="wrap nav">
       <a class="brand" href="index.html">夜路<span>・</span>番婆</a>
 
-      <button class="menu" id="menu" aria-label="開啟選單">☰</button>
+      <button class="menu" id="menu" aria-label="開啟選單">
+        ☰
+      </button>
 
       <nav class="navlinks" id="navlinks">
-        <a href="index.html">首頁</a>
-        <a href="story.html">故事背景</a>
-        <a href="rules.html">遊戲介紹</a>
+        <a href="index.html">故事背景</a>
+        <a href="rules.html">遊戲規則</a>
         <a href="cards.html">卡牌圖鑑</a>
         <a href="map.html">村落地圖</a>
         <a href="play.html">主持人操作台</a>
@@ -32,136 +35,354 @@
     </div>
   </header>
 
-  <section class="hero">
-    <div class="moon"></div>
-    <div class="shadow-ghost"></div>
-    <div class="embers"></div>
-    <div class="fog"></div>
 
-    <div class="wrap hero-copy">
-      <div class="eyebrow">COOPERATIVE HORROR BOARD GAME</div>
+  <!-- 故事封面 -->
+  <section class="story-hero">
+    <div class="hero-overlay"></div>
+
+    <div class="hero-content">
+      <span class="hero-label">THE LEGEND OF FAN-PO-GUI</span>
 
       <h1>夜路・番婆</h1>
-      <h2>夜裡聽見有人呼喚你。</h2>
 
-      <p>
-        不要急著回應，也不要輕信每一條規則。
-        踏入迷霧聚落，辨認真假禁忌，找出唯一的逃生路線。
+      <div class="hero-divider"></div>
+
+      <p class="hero-subtitle">
+        山林深處的禁忌，從來沒有真正消失。
       </p>
 
-      <div class="actions">
-        <a class="btn" href="play.html">進入主持人操作台</a>
-        <a class="btn ghost" href="story.html">揭開故事背景</a>
-      </div>
+      <p class="hero-description">
+        有些傳說，不是為了讓人相信。<br>
+        而是為了提醒活著的人，不要犯下同樣的錯誤。
+      </p>
+
+      <a href="#story-begin" class="story-button">閱讀故事 ↓</a>
     </div>
+
+    <div class="hero-bottom">A FORGOTTEN VILLAGE · A TERRIFYING LEGEND</div>
   </section>
 
-  <main>
-    <!-- 第一區：遊戲基本資訊 -->
-    <section>
-      <div class="wrap fade-in">
-        <div class="kicker">01 / THE NIGHT BEGINS</div>
-        <h2 class="section-title">你們誤入了迷霧聚落</h2>
 
-        <p class="lead">
-          夜色籠罩山間，旅人誤入一座古老聚落。
-          道路不斷改變，門外傳來詭異敲門聲，
-          黑暗中有人呼喚玩家的名字。
+  <main>
+
+    <!-- 第一章：番婆鬼傳說 -->
+    <section class="story-section" id="story-begin">
+
+      <div class="story-container">
+
+        <div class="chapter-heading">
+          <span>CHAPTER 01</span>
+          <h2>番婆鬼的傳說</h2>
+          <p>THE LEGEND</p>
+        </div>
+
+        <div class="story-content">
+
+          <p class="story-intro">
+            很久以前，在群山環繞的地方，有一座與世隔絕的小村落。
+          </p>
+
+          <p>
+            村子裡的人相信，夜晚並不屬於活人。
+          </p>
+
+          <p>
+            每當太陽落下，山林深處便會傳來竹葉摩擦的聲音。
+            有人說，那是風；也有人說，那是有東西正在竹林裡倒著走。
+          </p>
+
+          <p>村裡的老人總是告誡孩子：</p>
+
+          <div class="warning-box">
+            <p>「天黑以後，不要在外面喊別人的名字。」</p>
+            <p>「聽見有人叫你，不要回頭。」</p>
+            <p>「如果看見窗外有一雙眼睛，千萬不要與它對視。」</p>
+          </div>
+
+          <p>
+            而這些規矩，都與一個名字有關——
+            <strong class="red-text">番婆鬼。</strong>
+          </p>
+
+          <p>
+            傳說中，番婆鬼並不是天生的妖怪。
+          </p>
+
+          <p>
+            她們白日與常人無異，會在村子裡走動、說話，
+            甚至與村民一同生活。但到了夜裡，某些女人便會施展禁忌巫術，
+            化作令人畏懼的存在。
+          </p>
+
+          <p>
+            她們渴求孩童的生命氣息，傳說中甚至會吸取孩童的心血；
+            而想要獲得法力的人，則必須以新生兒胎盤之血作為禁忌儀式的一部分。
+          </p>
+
+          <p>有人說，儀式完成後，她們便會換上貓的眼睛。</p>
+
+          <p>
+            從那一刻起，黑暗再也無法遮住她們的視線。
+          </p>
+
+        </div>
+
+      </div>
+    </section>
+
+
+    <!-- 第二章：異常能力 -->
+    <section class="phenomenon-section">
+
+      <div class="story-container">
+
+        <div class="chapter-heading">
+          <span>CHAPTER 02</span>
+          <h2>黑夜中的異象</h2>
+          <p>SUPERNATURAL PHENOMENA</p>
+        </div>
+
+        <div class="story-content">
+          <p>
+            她們能化作飛火，穿過狹窄的牆縫，
+            也能讓熟悉的道路變得陌生。
+          </p>
+
+          <p>
+            有人曾在深夜看見一片芭蕉葉從屋頂掠過；
+            有人在竹林裡迷失方向，明明只走了幾步，
+            卻始終回到同一棵老樹下。
+          </p>
+        </div>
+
+        <div class="phenomenon-grid">
+
+          <article class="phenomenon-card">
+            <div class="phenomenon-number">01</div>
+            <div class="phenomenon-icon">✦</div>
+            <h3>飛火穿牆</h3>
+            <p>
+              化作詭異的火光，穿過狹窄的牆縫，
+              在黑夜中無聲地移動。
+            </p>
+          </article>
+
+          <article class="phenomenon-card">
+            <div class="phenomenon-number">02</div>
+            <div class="phenomenon-icon">☾</div>
+            <h3>迷途竹林</h3>
+            <p>
+              讓熟悉的道路失去方向，
+              無論走多遠，都會回到原點。
+            </p>
+          </article>
+
+          <article class="phenomenon-card">
+            <div class="phenomenon-number">03</div>
+            <div class="phenomenon-icon">◉</div>
+            <h3>貓眼窺視</h3>
+            <p>
+              儀式完成後獲得能看穿黑暗的眼睛，
+              即使躲藏也無法逃過她們的視線。
+            </p>
+          </article>
+
+        </div>
+
+      </div>
+    </section>
+
+
+    <!-- 第三章：黑色手印 -->
+    <section class="mark-section">
+
+      <div class="story-container">
+
+        <div class="chapter-heading">
+          <span>CHAPTER 03</span>
+          <h2>不屬於任何人的手印</h2>
+          <p>THE BLACK HANDPRINT</p>
+        </div>
+
+        <div class="mark-content">
+
+          <img
+            src="assets/images/3.png"
+            alt="番婆鬼留下的血色手印"
+            class="handprint-image"
+          >
+
+
+          <div class="mark-text">
+
+            <p>
+              更令人恐懼的是，村裡流傳著一種說法：
+            </p>
+
+            <blockquote>
+              如果孩子突然變得異常安靜，
+              大人便會查看他的背後，
+              因為那裡可能留下了一個不屬於任何人的黑色手印。
+            </blockquote>
+
+            <p>
+              沒有人知道那個手印從何而來，
+              也沒有人知道下一個晚上，會輪到誰。
+            </p>
+
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+
+    <!-- 第四章：被遺忘的村落 -->
+    <section class="village-section">
+
+      <div class="story-container">
+
+        <div class="chapter-heading">
+          <span>CHAPTER 04</span>
+          <h2>一座被遺忘的村落</h2>
+          <p>THE FORGOTTEN VILLAGE</p>
+        </div>
+
+        <div class="story-content">
+
+          <p class="story-intro">
+            多年後，村子逐漸荒廢。
+          </p>
+
+          <p>
+            曾經有人居住的老屋，只剩下搖搖欲墜的木門；
+            山徑上的路標早已腐朽；
+            村口那盞燈，卻始終沒有熄滅。
+          </p>
+
+          <p>
+            據說，最後一批離開村子的人，曾經留下了一本紀錄。
+          </p>
+
+          <p>
+            裡面寫滿了十條規則。
+          </p>
+
+          <div class="rule-book">
+            <div class="book-symbol">☾</div>
+            <span>AN OLD RECORD</span>
+            <h3>十條規則</h3>
+            <p>
+              有人說，那是保命的方法。<br>
+              有人說，那是番婆鬼故意留下的陷阱。
+            </p>
+            <div class="book-line"></div>
+            <span class="book-bottom">哪一條才是真的？</span>
+          </div>
+
+          <p>
+            沒有人知道哪一條是真的。
+          </p>
+
+        </div>
+
+      </div>
+    </section>
+
+
+    <!-- 第五章：旅人 -->
+    <section class="ending-section">
+
+      <div class="story-container">
+
+        <div class="chapter-heading">
+          <span>CHAPTER 05</span>
+          <h2>沒有月亮的夜晚</h2>
+          <p>THE LAST NIGHT</p>
+        </div>
+
+        <div class="story-content">
+
+          <p class="story-intro">
+            直到某個沒有月亮的夜晚，四名旅人因為一場突如其來的濃霧，
+            誤入了這座早已消失在地圖上的村莊。
+          </p>
+
+          <p>
+            他們原本以為，只要找到村口，就能離開。
+          </p>
+
+          <p>
+            直到第一個人聽見有人在屋外輕聲呼喚自己的名字。
+          </p>
+
+          <p>
+            那聲音，竟然和他已經過世的親人一模一樣。
+          </p>
+
+          <p>他沒有回答。</p>
+
+        </div>
+
+        <div class="final-quote">
+          <span>...</span>
+          <h2>但門外的人，卻笑了。</h2>
+          <p>THE NIGHT HAS JUST BEGUN.</p>
+        </div>
+
+      </div>
+
+    </section>
+
+
+        <!-- 遊戲銜接 -->
+    <section class="game-transition">
+
+      <div class="story-container">
+
+        <span class="transition-label">
+          YOUR NIGHTMARE BEGINS
+        </span>
+
+        <h2>你們，準備好進入村莊了嗎？</h2>
+
+        <p>
+          在有限的夜晚回合中合作探索、蒐集證據、驗證規則，
+          並找到離開聚落的方法。
         </p>
 
-        <div class="stats">
-          <div class="stat">
-            <b>5–6 人</b>
-            <small>另需 1 位主持人</small>
-          </div>
+        <div class="game-transition-buttons">
 
-          <div class="stat">
-            <b>40–60 分鐘</b>
-            <small>遊玩時間</small>
-          </div>
+          <a href="rules.html" class="story-button">
+            查看遊戲規則 →
+          </a>
 
-          <div class="stat">
-            <b>15 歲以上</b>
-            <small>建議年齡</small>
-          </div>
+          <a href="play.html" class="story-button secondary-button">
+            主持人操作台 →
+          </a>
 
-          <div class="stat">
-            <b>合作推理</b>
-            <small>遊戲類型</small>
-          </div>
         </div>
+
       </div>
+
     </section>
 
-    <!-- 第二區：網站導覽 -->
-    <section>
-      <div class="wrap fade-in">
-        <div class="kicker">02 / EXPLORE THE SITE</div>
-        <h2 class="section-title">深入夜路，尋找真相</h2>
-
-        <div class="grid">
-          <article class="card">
-            <h3>故事背景</h3>
-            <p>認識迷霧聚落與番婆鬼傳說。</p>
-            <p style="margin-top: 14px;">
-              <a class="btn ghost" href="story.html">閱讀故事</a>
-            </p>
-          </article>
-
-          <article class="card">
-            <h3>遊戲介紹</h3>
-            <p>了解遊戲目標、設置流程與基本行動。</p>
-            <p style="margin-top: 14px;">
-              <a class="btn ghost" href="rules.html">查看玩法</a>
-            </p>
-          </article>
-
-          <article class="card">
-            <h3>線上遊戲</h3>
-            <p>開始六回合逃生體驗，管理精神值與線索。</p>
-            <p style="margin-top: 14px;">
-              <a class="btn" href="play.html">開始遊戲</a>
-            </p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- 第三區：勝利條件 -->
-    <section>
-      <div class="wrap fade-in">
-        <div class="kicker">03 / YOUR MISSION</div>
-        <h2 class="section-title">第六回合結束前，完成逃離</h2>
-
-        <div class="grid">
-          <article class="card">
-            <h3>至少 2 條有效規則</h3>
-            <p>使用規則證據，驗證規則是否有效。</p>
-          </article>
-
-          <article class="card">
-            <h3>2 張指定逃生線索</h3>
-            <p>拼湊路線，解鎖出口位置。</p>
-          </article>
-
-          <article class="card">
-            <h3>出口通行信物</h3>
-            <p>取得信物後，執行正式逃離行動。</p>
-          </article>
-        </div>
-      </div>
-    </section>
   </main>
 
+
+  <!-- 頁尾 -->
   <footer class="footer">
     <div class="wrap">
-      《夜路・番婆》｜合作推理・民俗恐怖・生存逃脫<br>
+      《夜路・番婆》｜合作推理・民俗恐怖・生存逃脫
+      <br>
       內容依設計團隊提供之《桌遊說明書》與《遊戲實作》整理。
       僅供課程展示、學習與非商業遊玩使用。© 2026 設計團隊。
     </div>
   </footer>
 
-    <script src="js/common.js"></script>
-  <script src="js/home.js"></script>
+
+  <script src="js/common.js"></script>
+  <script src="js/music.js"></script>
 </body>
 </html>

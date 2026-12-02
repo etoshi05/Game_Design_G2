@@ -5,18 +5,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-    <!-- 網站分頁 Logo -->
+
   <link rel="icon" type="image/png" href="assets/logo/logo.png">
+
   <title>村落地圖｜夜路・番婆</title>
+
   <link rel="stylesheet" href="css/common.css">
   <link rel="stylesheet" href="css/map.css">
 </head>
 
 <body>
+
   <!-- 導覽列 -->
   <header class="topbar">
     <div class="wrap nav">
-      <a class="brand" href="index.html">夜路<span>・</span>番婆</a>
+
+      <a class="brand" href="index.html">
+        夜路<span>・</span>番婆
+      </a>
 
       <button class="menu" id="menu" aria-label="開啟選單">
         ☰
@@ -27,113 +33,295 @@
         <a href="story.html">故事背景</a>
         <a href="rules.html">遊戲介紹</a>
         <a href="cards.html">卡牌圖鑑</a>
-        <a href="map.html">村落地圖</a>
+        <a href="map.html" class="active">村落地圖</a>
         <a href="play.html">主持人操作台</a>
       </nav>
+
     </div>
   </header>
 
-  <!-- 頁面標題 -->
-  <section class="page-hero">
-    <div class="wrap">
-      <div class="kicker">05 / THE VILLAGE</div>
-      <h1>迷霧中的五個地點</h1>
-      <p>圖板規劃五個區域，各有不同功能與放置內容。</p>
-    </div>
-  </section>
 
-  <main>
-    <section>
-      <div class="wrap fade-in">
+  <main class="village-page">
 
-        <!-- 村落地圖 -->
-        <div class="map">
-          <div class="place">
-            老屋
-            <small>探索規則線索</small>
-          </div>
+    <!-- 背景霧氣 -->
+    <div class="village-atmosphere"></div>
 
-          <div class="place">
-            山徑
-            <small>尋找逃生路線</small>
-          </div>
 
-          <div class="place">
-            舊檔案室
-            <small>尋找過去紀錄</small>
-          </div>
+    <!-- 標題區 -->
+    <section class="village-hero">
 
-          <div class="place">
-            中央營地
-            <small>玩家集合與討論</small>
-          </div>
+      <div class="village-title reveal">
 
-          <div class="place">
-            村口
-            <small>最終逃生地點</small>
-          </div>
+        <span class="village-kicker">
+          THE FORGOTTEN VILLAGE
+        </span>
+
+        <h1>迷霧中的五個地點</h1>
+
+        <div class="title-decoration">
+          <span></span>
+          <i>✦</i>
+          <span></span>
         </div>
 
-        <!-- 地點功能介紹 -->
-        <div class="grid" style="margin-top: 18px">
+        <p>
+          五個地點，五段被遺忘的故事。
+          <br>
+          在迷霧籠罩的村落中，尋找離開這裡的方法。
+        </p>
 
-          <article class="card">
+      </div>
+
+
+      <!-- 村落地圖 -->
+      <div class="village-map reveal">
+
+        <div class="map-frame">
+
+          <img
+            src="assets/map/map.png"
+            alt="夜路番婆村落全景地圖"
+            class="village-map-image"
+          >
+
+          <div class="map-caption">
+            <span>VILLAGE OVERVIEW</span>
+            <span>THE NIGHT IS WATCHING</span>
+          </div>
+
+        </div>
+
+      </div>
+
+    </section>
+
+
+    <!-- 地點選擇 -->
+    <section class="locations-section">
+
+      <div class="locations-heading reveal">
+
+        <span>EXPLORE THE VILLAGE</span>
+
+        <h2>選擇探索地點</h2>
+
+        <p>
+          每個角落都藏著不同的線索，
+          但並不是所有地方都安全。
+        </p>
+
+      </div>
+
+
+      <!-- 五個地點 -->
+      <div class="location-grid">
+
+
+        <!-- 01 老屋 -->
+        <article class="location-card reveal">
+
+          <div class="location-image old-house"></div>
+
+          <div class="location-overlay"></div>
+
+          <div class="location-info">
+
+            <div class="location-top">
+              <span class="location-number">01 / LOCATION</span>
+              <span class="location-symbol">⌂</span>
+            </div>
+
             <h3>老屋</h3>
+
+            <div class="location-divider"></div>
+
             <p>
-              探索規則線索；
+              探索規則線索，尋找隱藏在老屋中的秘密。
+              <br>
               放置線索卡、日記、手電筒。
             </p>
-          </article>
 
-          <article class="card">
+            <span class="explore-label">
+              EXPLORE LOCATION →
+            </span>
+
+          </div>
+
+        </article>
+
+
+        <!-- 02 山徑 -->
+        <article class="location-card reveal">
+
+          <div class="location-image mountain-path"></div>
+
+          <div class="location-overlay"></div>
+
+          <div class="location-info">
+
+            <div class="location-top">
+              <span class="location-number">02 / LOCATION</span>
+              <span class="location-symbol">☾</span>
+            </div>
+
             <h3>山徑</h3>
+
+            <div class="location-divider"></div>
+
             <p>
-              尋找逃生路線；
+              穿越迷霧中的山林，尋找離開村莊的道路。
+              <br>
               放置逃生線索、紅線。
             </p>
-          </article>
 
-          <article class="card">
+            <span class="explore-label">
+              EXPLORE LOCATION →
+            </span>
+
+          </div>
+
+        </article>
+
+
+        <!-- 03 村口 -->
+        <article class="location-card reveal">
+
+          <div class="location-image village-gate"></div>
+
+          <div class="location-overlay"></div>
+
+          <div class="location-info">
+
+            <div class="location-top">
+              <span class="location-number">03 / LOCATION</span>
+              <span class="location-symbol">⛩</span>
+            </div>
+
             <h3>村口</h3>
+
+            <div class="location-divider"></div>
+
             <p>
-              最終逃生地點；
+              通往外界的最後出口，也是逃離村莊的關鍵。
+              <br>
               放置銅鑰匙、出口。
             </p>
-          </article>
 
-          <article class="card">
+            <span class="explore-label">
+              EXPLORE LOCATION →
+            </span>
+
+          </div>
+
+        </article>
+
+
+        <!-- 04 舊檔案室 -->
+        <article class="location-card reveal">
+
+          <div class="location-image archive-room"></div>
+
+          <div class="location-overlay"></div>
+
+          <div class="location-info">
+
+            <div class="location-top">
+              <span class="location-number">04 / LOCATION</span>
+              <span class="location-symbol">▤</span>
+            </div>
+
             <h3>舊檔案室</h3>
+
+            <div class="location-divider"></div>
+
             <p>
-              尋找過去紀錄；
+              翻閱村莊留下的紀錄，拼湊過去發生的真相。
+              <br>
               放置規則線索、傳說線索。
             </p>
-          </article>
 
-          <article class="card">
+            <span class="explore-label">
+              EXPLORE LOCATION →
+            </span>
+
+          </div>
+
+        </article>
+
+
+        <!-- 05 中央營地 -->
+        <article class="location-card reveal">
+
+          <div class="location-image central-camp"></div>
+
+          <div class="location-overlay"></div>
+
+          <div class="location-info">
+
+            <div class="location-top">
+              <span class="location-number">05 / LOCATION</span>
+              <span class="location-symbol">♨</span>
+            </div>
+
             <h3>中央營地</h3>
+
+            <div class="location-divider"></div>
+
             <p>
-              玩家集合與討論；
+              玩家集合與討論，整理探索所得的資訊。
+              <br>
               放置角色棋子、精神值。
             </p>
-          </article>
 
-        </div>
+            <span class="explore-label">
+              EXPLORE LOCATION →
+            </span>
+
+          </div>
+
+        </article>
+
+
       </div>
+
     </section>
+
+
+    <!-- 底部文字 -->
+    <section class="village-ending reveal">
+
+      <span>DO NOT TRUST THE FOG</span>
+
+      <h2>村莊的夜晚，才正要開始。</h2>
+
+      <p>
+        仔細探索每一個角落，
+        因為你永遠不知道黑暗中藏著什麼。
+      </p>
+
+    </section>
+
   </main>
+
 
   <!-- 頁尾 -->
   <footer class="footer">
+
     <div class="wrap">
+
       《夜路・番婆》｜合作推理・民俗恐怖・生存逃脫
+
       <br>
+
       內容依設計團隊提供之《桌遊說明書》與《遊戲實作》整理。
       僅供課程展示、學習與非商業遊玩使用。© 2026 設計團隊。
+
     </div>
+
   </footer>
 
-    <script src="js/common.js"></script>
+
+  <script src="js/common.js"></script>
   <script src="js/map.js"></script>
 </body>
-
 </html>

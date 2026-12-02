@@ -5,6 +5,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+
   <!-- 網站分頁 Logo -->
   <link rel="icon" type="image/png" href="assets/logo/logo.png">
 
@@ -15,7 +16,6 @@
 
   <!-- 卡牌展示廊專用 CSS -->
   <link rel="stylesheet" href="css/cards.css">
-
 </head>
 
 <body>
@@ -25,7 +25,6 @@
   ====================================== -->
 
   <header class="topbar">
-
     <div class="wrap nav">
 
       <a class="brand" href="index.html">
@@ -40,37 +39,30 @@
       </button>
 
       <nav class="navlinks" id="navlinks">
-
-        <a href="index.html">首頁</a>
-
-        <a href="story.html">故事背景</a>
-
-        <a href="rules.html">遊戲介紹</a>
-
+        <a href="index.html">故事背景</a>
+        <a href="rules.html">遊戲規則</a>
         <a href="cards.html">卡牌圖鑑</a>
-
         <a href="map.html">村落地圖</a>
-
         <a href="play.html">主持人操作台</a>
-
       </nav>
 
     </div>
-
   </header>
 
 
   <main>
+
     <!-- =====================================
-         3. 角色卡牌展示區
+         2. 角色卡牌展示區
     ====================================== -->
 
     <section class="character-section">
 
       <div class="wrap fade-in">
 
+        <!-- 區域標題 -->
         <div class="kicker">
-          03 / CHARACTER ARCHIVE
+          CHARACTER ARCHIVE
         </div>
 
         <h2 class="section-title">
@@ -86,16 +78,13 @@
 
         <div class="character-display">
 
-          <!-- 左側：角色卡牌展示 -->
+          <!-- 左側：目前選擇的角色卡牌 -->
 
           <div class="selected-card">
-
             <img
               id="selectedCard"
               src="assets/role/watchman-front.png"
-              alt="目前選擇的角色卡"
-            >
-
+              alt="目前選擇的角色卡">
           </div>
 
 
@@ -140,12 +129,13 @@
         </div>
 
 
-        <!-- 四張角色選擇卡 -->
+        <!-- =====================================
+             角色選擇卡牌
+        ====================================== -->
 
         <div class="character-options">
 
-
-          <!-- 守夜人 -->
+          <!-- 角色 01：守夜人 -->
 
           <button
             class="character-option active"
@@ -167,11 +157,10 @@
               </span>
 
             </span>
-
           </button>
 
 
-          <!-- 記錄者 -->
+          <!-- 角色 02：記錄者 -->
 
           <button
             class="character-option"
@@ -193,11 +182,10 @@
               </span>
 
             </span>
-
           </button>
 
 
-          <!-- 引路人 -->
+          <!-- 角色 03：引路人 -->
 
           <button
             class="character-option"
@@ -219,11 +207,10 @@
               </span>
 
             </span>
-
           </button>
 
 
-          <!-- 同行者 -->
+          <!-- 角色 04：同行者 -->
 
           <button
             class="character-option"
@@ -245,15 +232,18 @@
               </span>
 
             </span>
-
           </button>
-          <!-- 守護者 -->
+
+
+          <!-- 角色 05：守護者 -->
+
           <button
             class="character-option"
             data-character="guardian"
             aria-label="選擇守護者">
 
             <span class="option-inner">
+
               <span class="option-face option-back">
                 <img
                   src="assets/role/guardian-back.png"
@@ -265,16 +255,20 @@
                   src="assets/role/guardian-front.png"
                   alt="守護者正面">
               </span>
+
             </span>
           </button>
 
-          <!-- 探路者 -->
+
+          <!-- 角色 06：探路者 -->
+
           <button
             class="character-option"
             data-character="scout"
             aria-label="選擇探路者">
 
             <span class="option-inner">
+
               <span class="option-face option-back">
                 <img
                   src="assets/role/scout-back.png"
@@ -286,6 +280,7 @@
                   src="assets/role/scout-front.png"
                   alt="探路者正面">
               </span>
+
             </span>
           </button>
 
@@ -297,7 +292,7 @@
 
 
     <!-- =====================================
-         4. 卡牌收藏館
+         3. 卡牌收藏館
     ====================================== -->
 
     <section
@@ -306,10 +301,12 @@
 
       <div class="wrap">
 
+        <!-- 展示廊標題 -->
+
         <div class="card-gallery__intro">
 
           <div class="kicker">
-            04 / CARD GALLERY
+            CARD GALLERY
           </div>
 
           <h2 class="section-title">
@@ -348,6 +345,8 @@
         </div>
 
 
+        <!-- 展示廊提示文字 -->
+
         <p class="gallery-hint">
           滑鼠移入卡牌可放大，點擊探索卡牌類別。
         </p>
@@ -360,7 +359,7 @@
 
 
   <!-- =====================================
-       5. 網站頁尾
+       4. 網站頁尾
   ====================================== -->
 
   <footer class="footer">
@@ -380,7 +379,7 @@
 
 
   <!-- =====================================
-       6. JavaScript
+       5. JavaScript
   ====================================== -->
 
   <!-- 全站共用 JS -->
@@ -394,7 +393,5 @@
 
   <!-- 卡牌動態展示廊 JS -->
   <script src="js/gallery.js"></script>
-
 </body>
-
 </html>

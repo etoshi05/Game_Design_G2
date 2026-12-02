@@ -581,3 +581,117 @@ body {
   }
 
 }
+
+/* =========================================
+   夜路・番婆｜卡牌圖鑑深藍村莊背景
+========================================= */
+
+
+/* =========================================
+   CARDS PAGE｜深藍民俗恐怖背景
+========================================= */
+
+body {
+  position: relative;
+  isolation: isolate;
+
+  background-color: #080d16;
+
+  background-image:
+    linear-gradient(
+      rgba(3, 8, 17, 0.8),
+      rgba(3, 8, 17, 0.8)
+    ),
+    url("../assets/bg/card.png");
+
+  background-size: cover;
+  background-position: center top;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+/* 角色圖鑑與卡牌展示區保持透明 */
+.character-section,
+.card-gallery {
+  position: relative;
+  background: transparent;
+}
+
+/* 頁尾延續深藍色 */
+.footer {
+  background: rgba(4, 9, 17, 0.88);
+  border-top: 1px solid rgba(151, 174, 201, 0.2);
+}
+
+/* 手機版 */
+@media (max-width: 768px) {
+  body {
+    background-attachment: scroll;
+    background-position: center top;
+  }
+}
+
+/* =========================================
+   CARDS PAGE｜區塊金屬分隔線
+========================================= */
+
+/* 角色圖鑑與卡牌收藏館分隔 */
+.character-section {
+  position: relative;
+  padding-bottom: 65px;
+  border-bottom: 1px solid rgba(196, 155, 101, .22);
+}
+
+/* 分隔線中央金色微光 */
+.character-section::after {
+  content: "";
+  position: absolute;
+  bottom: -2px;
+  left: 50%;
+  transform: translateX(-50%);
+
+  width: 100px;
+  height: 3px;
+
+  background: rgba(196, 155, 101, .3);
+  filter: blur(5px);
+  pointer-events: none;
+}
+
+/* 卡牌收藏館 */
+.card-gallery {
+  position: relative;
+  padding-top: 65px;
+}
+
+/* 卡牌收藏館上方裝飾線 */
+.card-gallery::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+
+  width: min(90%, 1180px);
+  height: 1px;
+
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(196, 155, 101, .18),
+    rgba(196, 155, 101, .5),
+    rgba(196, 155, 101, .18),
+    transparent
+  );
+}
+
+/* 手機版間距 */
+@media (max-width: 768px) {
+  .character-section {
+    padding-bottom: 42px;
+  }
+
+  .card-gallery {
+    padding-top: 42px;
+  }
+}

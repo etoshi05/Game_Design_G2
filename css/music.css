@@ -1,0 +1,117 @@
+/* =========================================
+   音樂播放器｜雙狀態圖示
+========================================= */
+
+.music-float {
+  position: fixed;
+  left: 24px;
+  bottom: 24px;
+  z-index: 1500;
+
+  display: grid;
+  place-items: center;
+
+  width: 54px;
+  height: 54px;
+  padding: 0;
+
+  border: 1px solid #c17b7d;
+  border-radius: 50%;
+
+  background: linear-gradient(
+    145deg,
+    #9c5965,
+    #542a36 55%,
+    #321b25
+  );
+
+  color: #f1d9d4;
+
+  box-shadow:
+    inset 0 1px 2px rgba(255, 230, 220, .35),
+    inset 0 -3px 5px rgba(0, 0, 0, .4),
+    0 5px 18px rgba(0, 0, 0, .5);
+
+  cursor: pointer;
+  transition: .25s ease;
+}
+
+/* 圖示共用 */
+.music-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  position: absolute;
+  inset: 0;
+
+  width: 100%;
+  height: 100%;
+}
+
+/* 靜音喇叭 */
+.music-muted svg {
+  width: 29px;
+  height: 29px;
+
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* 播放音符 */
+.music-playing {
+  display: none;
+  font-family: Arial, sans-serif;
+  font-size: 29px;
+  line-height: 1;
+}
+
+/* 播放中：顯示音符 */
+.music-float.is-playing .music-muted {
+  display: none;
+}
+
+.music-float.is-playing .music-playing {
+  display: flex;
+}
+
+/* Hover */
+.music-float:hover {
+  transform: translateY(-3px) scale(1.06);
+  border-color: #e0a1a9;
+
+  box-shadow:
+    0 0 16px rgba(193, 123, 125, .35),
+    0 7px 20px rgba(0, 0, 0, .5);
+}
+
+/* 播放中光暈 */
+.music-float.is-playing {
+  border-color: #d99aa3;
+
+  box-shadow:
+    0 0 18px rgba(193, 123, 125, .35),
+    0 5px 18px rgba(0, 0, 0, .5);
+}
+
+/* 手機版 */
+@media (max-width: 560px) {
+  .music-float {
+    left: 16px;
+    bottom: 16px;
+    width: 48px;
+    height: 48px;
+  }
+
+  .music-muted svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .music-playing {
+    font-size: 26px;
+  }
+}

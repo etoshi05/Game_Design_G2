@@ -1,45 +1,724 @@
-/* 地圖頁專用 */
 
-/* ==============================
-   11. 村落地圖
-============================== */
+/* =========================================
+   夜路・番婆｜村落地圖專用 CSS
+========================================= */
 
-.map {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-  padding: 22px;
-  border: 1px solid #5b4048;
+/* =========================================
+   1. 全頁背景
+========================================= */
+
+.village-page {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+
+  background:
+    radial-gradient(
+      ellipse at 50% 15%,
+      #172027 0%,
+      transparent 48%
+    ),
+    #09090b;
+}
+
+.village-page > section {
+  position: relative;
+  z-index: 1;
+}
+
+.village-page::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+
+  background:
+    linear-gradient(
+      90deg,
+      rgba(0, 0, 0, .45),
+      transparent 30%,
+      transparent 70%,
+      rgba(0, 0, 0, .45)
+    ),
+    url("../assets/map/02_山徑.jpg");
+
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  opacity: .09;
+}
+
+/* =========================================
+   2. 背景霧氣效果
+========================================= */
+
+.village-atmosphere {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.village-atmosphere::before,
+.village-atmosphere::after {
+  content: "";
+  position: absolute;
+
+  width: 120%;
+  height: 500px;
+  left: -10%;
 
   background:
     radial-gradient(
       ellipse,
-      #39252c,
-      #111014 70%
+      rgba(150, 160, 165, .10),
+      rgba(100, 110, 120, .035) 40%,
+      transparent 70%
+    );
+
+  filter: blur(45px);
+  animation: fogMove 24s ease-in-out infinite alternate;
+}
+
+.village-atmosphere::before {
+  top: 250px;
+}
+
+.village-atmosphere::after {
+  top: 950px;
+  animation-delay: -12s;
+  animation-duration: 32s;
+}
+
+@keyframes fogMove {
+  0% {
+    transform: translateX(-5%) translateY(0);
+    opacity: .4;
+  }
+
+  50% {
+    transform: translateX(5%) translateY(35px);
+    opacity: .85;
+  }
+
+  100% {
+    transform: translateX(-2%) translateY(-20px);
+    opacity: .5;
+  }
+}
+
+/* =========================================
+   3. 標題區
+========================================= */
+
+.village-hero {
+  padding: 75px 20px 35px !important;
+  border-bottom: none !important;
+  text-align: center;
+}
+
+.village-title {
+  max-width: 850px;
+  margin: 0 auto 42px;
+}
+
+.village-kicker {
+  display: block;
+  color: #bd777f;
+  font-size: 12px;
+  letter-spacing: 5px;
+  margin-bottom: 14px;
+}
+
+.village-title h1 {
+  color: #ead6bf;
+  font-size: clamp(32px, 5vw, 52px);
+  letter-spacing: .2em;
+  font-weight: 600;
+  margin: 0 0 18px;
+
+  text-shadow:
+    0 0 25px rgba(160, 60, 70, .15);
+}
+
+.title-decoration {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  margin: 18px auto;
+}
+
+.title-decoration span {
+  width: 48px;
+  height: 1px;
+  background: #98505b;
+}
+
+.title-decoration i {
+  color: var(--gold);
+  font-style: normal;
+  font-size: 13px;
+}
+
+.village-title p {
+  color: #b8aaa0;
+  font-size: 14px;
+  line-height: 2.2;
+  letter-spacing: .08em;
+  margin: 0;
+}
+
+/* =========================================
+   4. 村落地圖
+========================================= */
+
+.village-map {
+  width: 100%;
+  max-width: 950px;
+  margin: 0 auto;
+  padding: 0 12px;
+}
+
+.map-frame {
+  position: relative;
+  padding: 8px;
+
+  background:
+    linear-gradient(
+      145deg,
+      #5e4938,
+      #1c1715 40%,
+      #634b3b
+    );
+
+  border: 1px solid rgba(190, 145, 108, .7);
+  border-radius: 12px;
+
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, .8),
+    0 0 25px rgba(145, 55, 62, .15),
+    0 15px 50px rgba(0, 0, 0, .7);
+
+  overflow: hidden;
+
+  transition:
+    box-shadow .5s ease,
+    transform .5s ease;
+}
+
+.map-frame:hover {
+  transform: translateY(-4px);
+
+  box-shadow:
+    0 0 25px rgba(155, 60, 70, .25),
+    0 15px 55px rgba(0, 0, 0, .8);
+}
+
+.village-map-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 7px;
+  object-fit: contain;
+}
+
+.map-caption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  padding: 11px 14px 5px;
+
+  color: #b98c7d;
+  font-size: 9px;
+  letter-spacing: 3px;
+}
+
+/* =========================================
+   5. 地點標題
+========================================= */
+
+.locations-section {
+  padding: 65px 5% 55px !important;
+  border-bottom: none !important;
+}
+
+.locations-heading {
+  text-align: center;
+  margin-bottom: 35px;
+}
+
+.locations-heading > span {
+  display: block;
+  color: #b66c77;
+  font-size: 10px;
+  letter-spacing: 5px;
+  margin-bottom: 9px;
+}
+
+.locations-heading h2 {
+  color: #ead6bf;
+  font-size: clamp(25px, 3vw, 34px);
+  font-weight: 600;
+  letter-spacing: .15em;
+  margin: 0 0 12px;
+}
+
+.locations-heading p {
+  color: #9e928b;
+  font-size: 13px;
+  letter-spacing: .08em;
+  margin: 0;
+}
+
+/* =========================================
+   6. 五個地點卡片網格
+========================================= */
+
+.location-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+
+  gap: 17px;
+  align-items: stretch;
+}
+
+.location-card {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  min-height: 360px;
+
+  display: flex;
+  align-items: flex-end;
+
+  overflow: hidden;
+  isolation: isolate;
+
+  background: #100e10;
+  border: 1px solid rgba(166, 113, 89, .55);
+  border-radius: 7px;
+
+  box-shadow: 0 8px 25px rgba(0, 0, 0, .3);
+
+  transition:
+    transform .4s ease,
+    border-color .4s ease,
+    box-shadow .4s ease;
+}
+
+/* =========================================
+   7. 地點圖片
+========================================= */
+
+.location-image {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+
+  transform: scale(1);
+
+  transition:
+    transform .8s cubic-bezier(.2, .7, .3, 1),
+    filter .5s ease;
+}
+
+/* 圖片路徑 */
+
+.old-house {
+  background-image: url("../assets/map/01_老屋.jpg");
+}
+
+.mountain-path {
+  background-image: url("../assets/map/02_山徑.jpg");
+}
+
+.archive-room {
+  background-image: url("../assets/map/03_舊檔案室.jpg");
+}
+
+.central-camp {
+  background-image: url("../assets/map/04_中央營地.jpg");
+}
+
+.village-gate {
+  background-image: url("../assets/map/05_村口.jpg");
+}
+
+/* =========================================
+   8. 卡片暗色遮罩
+========================================= */
+
+.location-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+
+  background:
+    linear-gradient(
+      to top,
+      rgba(5, 5, 7, .97) 0%,
+      rgba(5, 5, 7, .85) 30%,
+      rgba(5, 5, 7, .35) 65%,
+      rgba(5, 5, 7, .12) 100%
+    );
+
+  transition: background .5s ease;
+}
+
+/* =========================================
+   9. 卡片文字
+========================================= */
+
+.location-info {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  padding: 20px 17px;
+  z-index: 1;
+}
+
+.location-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.location-number {
+  display: block;
+  color: #c17b83;
+  font-size: 9px;
+  letter-spacing: 3px;
+}
+
+.location-symbol {
+  color: rgba(202, 164, 126, .7);
+  font-size: 19px;
+}
+
+.location-info h3 {
+  color: #ead6bf;
+  font-size: 23px;
+  font-weight: 600;
+  letter-spacing: .15em;
+  margin: 0 0 12px;
+}
+
+.location-divider {
+  width: 38px;
+  height: 1px;
+  background: #92515b;
+  margin-bottom: 14px;
+  transition: width .4s ease;
+}
+
+.location-info p {
+  color: #c3b4a7;
+  font-size: 12px;
+  line-height: 2;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.explore-label {
+  display: block;
+  color: #b9877e;
+  font-size: 9px;
+  letter-spacing: 2px;
+  margin-top: 17px;
+  opacity: .75;
+
+  transition:
+    opacity .3s ease,
+    letter-spacing .3s ease;
+}
+
+/* =========================================
+   10. 卡片滑鼠互動
+========================================= */
+
+.location-card:hover {
+  transform: translateY(-7px);
+  border-color: rgba(192, 91, 102, .9);
+
+  box-shadow:
+    0 0 18px rgba(150, 45, 60, .18),
+    0 15px 35px rgba(0, 0, 0, .6);
+}
+
+.location-card:hover .location-image {
+  transform: scale(1.09);
+  filter: brightness(1.15);
+}
+
+.location-card:hover .location-overlay {
+  background:
+    linear-gradient(
+      to top,
+      rgba(5, 5, 7, .96),
+      rgba(35, 10, 15, .55) 55%,
+      rgba(5, 5, 7, .12)
     );
 }
 
-.place {
-  padding: 24px 12px;
+.location-card:hover .location-divider {
+  width: 65px;
+}
+
+.location-card:hover .explore-label {
+  opacity: 1;
+  letter-spacing: 2.8px;
+}
+
+/* =========================================
+   11. 頁面結尾
+========================================= */
+
+.village-ending {
   text-align: center;
-  border: 1px solid #76515b;
-  background: #171216;
-  transition: .3s;
+  padding: 55px 20px 85px !important;
+  border-bottom: none !important;
 }
 
-.place:hover {
-  background: #351b25;
-  box-shadow: 0 0 22px #a12c4644;
-  transform: scale(1.02);
-}
-
-.place small {
+.village-ending > span {
   display: block;
-  color: #b8a49d;
-  font-size: 12px;
+  color: #a35b66;
+  font-size: 10px;
+  letter-spacing: 5px;
+  margin-bottom: 15px;
 }
 
-/* 地圖頁響應式設定 */
-@media (max-width: 480px) {
-  .map { grid-template-columns: 1fr 1fr; }
+.village-ending h2 {
+  color: #ead6bf;
+  font-size: clamp(23px, 3vw, 34px);
+  letter-spacing: .12em;
+  margin: 0 0 14px;
+}
+
+.village-ending p {
+  color: #958780;
+  font-size: 13px;
+  letter-spacing: .08em;
+}
+
+/* =========================================
+   12. 捲動淡入動畫
+========================================= */
+
+.reveal {
+  opacity: 0;
+  transform: translateY(35px);
+
+  transition:
+    opacity .9s ease,
+    transform .9s cubic-bezier(.2, .7, .3, 1);
+}
+
+.reveal.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* 卡片依序出現 */
+
+.location-card:nth-child(1) {
+  transition-delay: .05s;
+}
+
+.location-card:nth-child(2) {
+  transition-delay: .15s;
+}
+
+.location-card:nth-child(3) {
+  transition-delay: .25s;
+}
+
+.location-card:nth-child(4) {
+  transition-delay: .35s;
+}
+
+.location-card:nth-child(5) {
+  transition-delay: .45s;
+}
+
+/* =========================================
+   13. 平板
+========================================= */
+
+@media (max-width: 1050px) {
+
+  .location-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
+
+  .location-card {
+    min-height: 340px;
+  }
+
+  .village-map {
+    max-width: 850px;
+  }
+}
+
+@media (max-width: 768px) {
+
+  .village-hero {
+    padding: 55px 16px 25px !important;
+  }
+
+  .locations-section {
+    padding: 50px 4% 40px !important;
+  }
+
+  .location-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 17px;
+  }
+
+  .location-card {
+    min-height: 340px;
+  }
+
+  .location-info {
+    padding: 20px 16px;
+  }
+
+  .location-info h3 {
+    font-size: 22px;
+  }
+
+  .map-caption {
+    font-size: 8px;
+    letter-spacing: 2px;
+  }
+}
+
+/* =========================================
+   14. 手機
+========================================= */
+
+@media (max-width: 550px) {
+
+  .village-hero {
+    padding: 42px 14px 20px !important;
+  }
+
+  .village-title {
+    margin-bottom: 30px;
+  }
+
+  .village-title h1 {
+    font-size: 30px;
+    letter-spacing: .12em;
+  }
+
+  .village-title p {
+    font-size: 12px;
+  }
+
+  .village-kicker {
+    font-size: 10px;
+    letter-spacing: 3px;
+  }
+
+  .village-map {
+    padding: 0;
+  }
+
+  .map-frame {
+    padding: 5px;
+    border-radius: 7px;
+  }
+
+  .map-caption {
+    padding: 8px 5px 3px;
+    font-size: 7px;
+    letter-spacing: 1px;
+  }
+
+  .locations-section {
+    padding: 40px 5% 30px !important;
+  }
+
+  .locations-heading {
+    margin-bottom: 25px;
+  }
+
+  .locations-heading h2 {
+    font-size: 25px;
+  }
+
+  .location-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+
+  .location-card {
+    min-height: 300px;
+  }
+
+  .location-info {
+    padding: 22px;
+  }
+
+  .location-info h3 {
+    font-size: 25px;
+  }
+
+  .location-info p {
+    font-size: 13px;
+  }
+
+  .location-number {
+    font-size: 10px;
+  }
+
+  .explore-label {
+    font-size: 10px;
+  }
+
+  .village-ending {
+    padding: 45px 20px 60px !important;
+  }
+
+  .village-ending h2 {
+    font-size: 22px;
+  }
+}
+
+/* =========================================
+   15. 減少動態效果
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .village-atmosphere::before,
+  .village-atmosphere::after {
+    animation: none;
+  }
+
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .location-card,
+  .location-image,
+  .map-frame {
+    transition: none;
+  }
 }

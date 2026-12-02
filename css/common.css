@@ -1,4 +1,9 @@
-/* 全站共用：字體、色彩、導覽列、按鈕、通用內容元件、頁尾與無障礙設定 */
+
+/* =========================================
+   夜路・番婆｜全站共用樣式
+   Dark Horror Theme
+========================================= */
+
 
 /* ==============================
    1. 字體與全域設定
@@ -7,15 +12,31 @@
 @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;500;600;700;900&display=swap');
 
 :root {
-  --bg: #09090b;
-  --panel: #151216;
-  --panel2: #21171d;
-  --red: #9d2941;
-  --red2: #c04b5d;
-  --cream: #eee2d5;
-  --muted: #b0a19a;
-  --line: #49333b;
-  --gold: #c5a77a;
+  /* 背景 */
+  --bg: #100e0e;
+  --bg-dark: #090808;
+  --panel: #191515;
+  --panel2: #241a1b;
+
+
+  --red: #783542;
+  --red2: #c17b7d;
+  --red-light: #d18b96;
+  --pink: #d9a0a8;
+
+
+  /* 文字色系：依照 story.css 統一 */
+  --cream: #e1d2bd;
+  --paper: #d5c6aa;
+  --text: #d4cbbd;
+  --muted: #93877a;
+  --text-soft: #a99d90;
+  --text-light: #c8beb0;
+  --warning: #d7a4a2;
+
+  /* 邊框與裝飾 */
+  --line: rgba(180, 130, 110, 0.22);
+  --gold: #c49b65;
 }
 
 * {
@@ -29,9 +50,36 @@ html {
 body {
   margin: 0;
   background: var(--bg);
-  color: var(--cream);
+  color: var(--text);
   font-family: 'Noto Serif TC', serif;
   line-height: 1.75;
+  overflow-x: hidden;
+}
+
+/* 全站共用文字層級 */
+
+h1, h2, h3, h4, h5, h6 {
+  color: var(--cream);
+  font-family: 'Noto Serif TC', serif;
+  font-weight: 500;
+}
+
+p {
+  color: var(--text);
+}
+
+small {
+  color: var(--muted);
+}
+
+::selection {
+  color: var(--cream);
+  background: rgba(189, 82, 96, 0.35);
+}
+
+img {
+  max-width: 100%;
+  height: auto;
 }
 
 a {
@@ -43,6 +91,7 @@ a {
   margin: auto;
 }
 
+
 /* ==============================
    2. 導覽列
 ============================== */
@@ -50,17 +99,22 @@ a {
 .topbar {
   position: sticky;
   top: 0;
-  z-index: 20;
-  background: #09090bf2;
-  border-bottom: 1px solid #39272e;
+  z-index: 100;
+
+  background: rgba(14, 12, 12, 0.96);
+  border-bottom: 1px solid rgba(180, 145, 120, 0.15);
+
   backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
 .nav {
   min-height: 70px;
+
   display: flex;
   align-items: center;
   justify-content: space-between;
+
   gap: 20px;
 }
 
@@ -69,6 +123,13 @@ a {
   font-weight: 900;
   letter-spacing: .18em;
   font-size: 18px;
+  color: #e1d2bd;
+  white-space: nowrap;
+  transition: .3s;
+}
+
+.brand:hover {
+  color: #fff;
 }
 
 .brand span {
@@ -77,34 +138,57 @@ a {
 
 .navlinks {
   display: flex;
-  gap: 18px;
+  gap: 22px;
   align-items: center;
 }
 
 .navlinks a {
+  position: relative;
+
   text-decoration: none;
   color: #c8bcb5;
+
   font-size: 13px;
+  letter-spacing: 1px;
+
   padding: 8px 0;
+
   border-bottom: 1px solid transparent;
+
+  transition:
+    color .3s ease,
+    border-color .3s ease;
 }
 
 .navlinks a:hover,
 .navlinks a.active {
-  color: #fff;
+  color: #c35a69;
   border-color: var(--red2);
 }
 
 .menu {
   display: none;
-  background: none;
+
+  background: transparent;
   border: 1px solid var(--line);
+
   color: var(--cream);
   padding: 7px 11px;
+
+  font-size: 18px;
+  cursor: pointer;
+
+  transition: .3s;
 }
 
+.menu:hover {
+  border-color: var(--red2);
+  color: var(--red-light);
+}
+
+
 /* ==============================
-   4. 按鈕
+   3. 通用按鈕
 ============================== */
 
 .actions {
@@ -117,27 +201,39 @@ a {
 .btn {
   display: inline-block;
   text-decoration: none;
-  border: 1px solid #a74a5b;
+
+  border: 1px solid rgba(190, 130, 130, 0.6);
 
   background:
     linear-gradient(
       135deg,
-      #9d2941,
-      #5d1b2a
+      #982d40,
+      #541a27
     );
 
   color: #fff;
-  padding: 11px 21px;
-  letter-spacing: .08em;
+
+  padding: 11px 24px;
+
+  letter-spacing: 2px;
+  font-size: 13px;
+
   box-shadow: 0 8px 24px #0007;
-  transition: .25s;
+
+  transition: .3s;
+
   position: relative;
   overflow: hidden;
 }
 
 .btn:hover {
   transform: translateY(-3px);
-  box-shadow: 0 10px 30px #a12c4655;
+
+  background: var(--red);
+  border-color: var(--red2);
+
+  box-shadow:
+    0 10px 30px #a12c4655;
 }
 
 .btn.ghost {
@@ -146,110 +242,177 @@ a {
   color: #eadbd3;
 }
 
+.btn.ghost:hover {
+  background: rgba(152, 45, 64, .18);
+  border-color: var(--red2);
+}
+
+
 /* ==============================
-   6. 內頁標題區
+   4. 內頁標題區
 ============================== */
 
 .page-hero {
+  position: relative;
+  overflow: hidden;
+
   padding: 76px 0 52px;
+
+  text-align: center;
 
   background:
     radial-gradient(
       ellipse at 80% 0%,
-      #4b202b,
+      rgba(75, 32, 43, .65),
       transparent 48%
     ),
     linear-gradient(
       180deg,
       #171116,
-      #09090b
+      #100e0e
     );
 
   border-bottom: 1px solid #302229;
 }
 
+.page-hero .kicker {
+  color: var(--red2);
+  font-size: 12px;
+  letter-spacing: 5px;
+  text-shadow: 0 0 12px rgba(189, 82, 96, 0.25);
+}
+
 .page-hero h1 {
   font-size: clamp(34px, 6vw, 58px);
   margin: 10px 0;
+
   letter-spacing: .12em;
+  font-weight: 500;
+
+  color: var(--cream);
+  text-shadow: 0 4px 20px #0009;
 }
 
 .page-hero p {
   color: var(--muted);
   max-width: 720px;
+  margin: 15px auto 0;
+  font-size: 14px;
+  letter-spacing: 1px;
 }
 
+
 /* ==============================
-   7. 主要內容區
+   5. 主要內容區
 ============================== */
 
 main section {
   padding: 64px 0;
-  border-bottom: 1px solid #211c20;
+  border-bottom: 1px solid rgba(180, 130, 110, .08);
 }
 
 .section-title {
   font-size: 30px;
   letter-spacing: .1em;
   margin: 5px 0 10px;
+
+  color: #e0d1bd;
+  font-weight: 500;
+
+  transition:
+    color .4s ease,
+    text-shadow .4s ease;
+}
+
+.section-title:hover {
+  color: var(--red-light);
+  text-shadow: 0 0 10px rgba(211, 107, 118, .25);
 }
 
 .lead {
-  color: var(--muted);
+  color: var(--text-light);
   max-width: 720px;
   margin: 0 0 28px;
+  line-height: 2.2;
 }
 
+
 /* ==============================
-   8. 卡片與網格
+   6. 通用網格
 ============================== */
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 15px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+
+  width: 100%;
+  min-width: 0;
 }
 
 .two {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 18px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+
+  width: 100%;
+  min-width: 0;
 }
 
+
+/* ==============================
+   7. 通用卡片
+============================== */
+
 .card {
+  position: relative;
+  overflow: hidden;
+
+  min-width: 0;
+
+  padding: 25px;
+
+  color: var(--text);
+
   background:
     linear-gradient(
       145deg,
-      #1c171b,
-      #100e11
+      rgba(38, 28, 29, .95),
+      rgba(16, 14, 14, .98)
     );
 
-  border: 1px solid #3d2c33;
-  padding: 22px;
-  position: relative;
-  overflow: hidden;
-  transition: .3s;
+  border: 1px solid rgba(174, 130, 115, .22);
+
+  transition:
+    transform .35s ease,
+    border-color .35s ease,
+    box-shadow .35s ease;
 }
 
 .card:hover {
-  transform: translateY(-5px);
-  border-color: #a85a68;
+  transform: translateY(-6px);
+
+  border-color: rgba(174, 90, 100, .7);
 
   box-shadow:
     0 14px 34px #0009,
-    0 0 22px #8e2a3c22;
+    0 0 22px rgba(142, 42, 60, .2);
 }
 
 .card h2,
 .card h3 {
-  margin: 0 0 9px;
-  color: #e8cbc5;
+  margin: 0 0 12px;
+
+  color: #e2cbbb;
+  font-weight: 500;
+  letter-spacing: 2px;
 }
 
 .card p {
-  color: #bcaea7;
+  color: var(--text-soft);
   margin: 0;
   font-size: 14px;
+  line-height: 2.1;
 }
 
 .tag {
@@ -258,96 +421,193 @@ main section {
   letter-spacing: .18em;
 }
 
+
 /* ==============================
-   13. 頁尾與淡入動畫
+   8. 全站共用視覺語言
+============================== */
+
+/* 共用英文小標題 */
+
+.kicker,
+.eyebrow,
+.section-kicker,
+.page-hero .kicker {
+  color: var(--red2);
+}
+
+/* 共用強調文字 */
+
+.text-highlight {
+  color: var(--red-light);
+}
+
+.text-gold {
+  color: var(--gold);
+}
+
+/* 共用暗色面板 */
+
+.panel {
+  background: rgba(25, 21, 21, 0.9);
+  border: 1px solid var(--line);
+}
+
+/* 共用暗紅分隔線 */
+
+.red-divider {
+  border: 0;
+  height: 1px;
+
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--red),
+    transparent
+  );
+}
+
+/* 共用卡片標題 */
+
+.card h2,
+.card h3 {
+  color: #e2cbbb;
+}
+
+/* 共用卡片文字 */
+
+.card p {
+  color: var(--text-soft);
+}
+
+
+/* ==============================
+   9. 頁尾
 ============================== */
 
 .footer {
-  padding: 32px 0;
-  color: #847975;
-  font-size: 12px;
+  background: #090808;
+
+  color: #81766d;
+
+  border-top: 1px solid rgba(180, 130, 110, .15);
+
+  padding: 35px 20px;
+
   text-align: center;
+  font-size: 12px;
+  line-height: 2.2;
 }
+
+
+/* ==============================
+   10. 淡入動畫
+============================== */
 
 .fade-in {
   opacity: 0;
-  transform: translateY(18px);
-  transition: opacity .8s, transform .8s;
+  transform: translateY(25px);
+
+  transition:
+    opacity .8s ease,
+    transform .8s ease;
 }
 
 .fade-in.in-view {
   opacity: 1;
-  transform: none;
+  transform: translateY(0);
 }
+
 
 /* ==============================
-   17. 減少動態效果設定
+   11. 滾動進場動畫
 ============================== */
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *:before,
-  *:after {
-    animation: none !important;
-    transition: none !important;
-    scroll-behavior: auto !important;
-  }
+.scroll-reveal {
+  opacity: 0;
+  transform: translateY(35px);
 
-  .fade-in {
-    opacity: 1;
-    transform: none;
-  }
+  transition:
+    opacity .9s ease,
+    transform .9s cubic-bezier(.2, .7, .2, 1);
+
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+.scroll-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 
-
-/* =================================
-   角色卡牌選擇區
-================================= */
+/* ==============================
+   12. 角色卡牌選擇區
+============================== */
 
 .character-options {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+
   gap: 20px;
+
   max-width: 900px;
   margin: 0 auto;
 }
 
-/* =================================
-   下方角色卡牌翻轉效果
-================================= */
+
+/* ==============================
+   13. 角色卡牌翻轉效果
+============================== */
 
 .character-option {
   width: 100%;
   aspect-ratio: 2 / 3;
+
   padding: 0;
+
   border: 2px solid #49333b;
   background: transparent;
+
   cursor: pointer;
   perspective: 1000px;
+
   overflow: visible;
   border-radius: 8px;
-  transition: border-color .3s, box-shadow .3s;
+
+  transition:
+    border-color .3s,
+    box-shadow .3s,
+    transform .3s;
 }
 
 .option-inner {
   display: block;
   position: relative;
+
   width: 100%;
   height: 100%;
+
   transform-style: preserve-3d;
-  transition: transform .8s cubic-bezier(.2,.7,.3,1);
+
+  transition:
+    transform .8s cubic-bezier(.2, .7, .3, 1);
 }
 
+
 /* 卡牌正反面 */
+
 .option-face {
   position: absolute;
   inset: 0;
+
   display: block;
+
   width: 100%;
   height: 100%;
+
   overflow: hidden;
+
   border-radius: 6px;
+
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
@@ -355,69 +615,351 @@ main section {
 .option-face img {
   width: 100%;
   height: 100%;
+
   display: block;
+
   object-fit: cover;
 }
 
+
 /* 卡背 */
+
 .option-back {
   transform: rotateY(0deg);
 }
 
+
 /* 卡牌正面 */
+
 .option-front {
   transform: rotateY(180deg);
 }
 
-/* 滑鼠移入、鍵盤聚焦、選取後翻面 */
+
+/* 卡牌翻轉 */
+
 .character-option:hover .option-inner,
 .character-option:focus-visible .option-inner,
 .character-option.active .option-inner {
   transform: rotateY(180deg);
 }
 
-/* 卡牌選取效果 */
+
+/* 選取效果 */
+
 .character-option.active {
   border-color: var(--red2);
-  box-shadow: 0 0 20px #c04b5d66;
+
+  box-shadow:
+    0 0 20px rgba(192, 75, 93, .4);
 }
 
-/* 滑鼠移入光影 */
+
+/* 滑鼠移入效果 */
+
 .character-option:hover {
   border-color: var(--gold);
-  box-shadow: 0 10px 25px #0009;
+
+  box-shadow:
+    0 10px 25px #0009;
+
   transform: translateY(-5px);
 }
 
-/* 鍵盤操作提示 */
+
+/* 鍵盤操作 */
+
 .character-option:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 4px;
 }
 
-/* =================================
-   全站共用響應式設定
-================================= */
+
+/* ==============================
+   14. 通用表單與輸入框
+============================== */
+
+input,
+select,
+textarea {
+  font-family: inherit;
+  color: var(--cream);
+
+  background: #171315;
+
+  border: 1px solid #594047;
+  border-radius: 2px;
+
+  padding: 10px 13px;
+
+  transition:
+    border-color .3s,
+    box-shadow .3s;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+
+  border-color: var(--red2);
+
+  box-shadow:
+    0 0 12px rgba(192, 75, 93, .18);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #81766d;
+}
+
+select option {
+  background: #171315;
+  color: var(--cream);
+}
+
+
+/* ==============================
+   15. 通用分隔線
+============================== */
+
+hr {
+  border: none;
+  border-top: 1px solid rgba(180, 130, 110, .2);
+  margin: 30px 0;
+}
+
+
+/* ==============================
+   16. 響應式：平板
+============================== */
+
 @media (max-width: 800px) {
+
   .navlinks {
     display: none;
+
     position: absolute;
+
     top: 70px;
     left: 0;
     right: 0;
-    background: #0d0b0e;
-    padding: 16px 5%;
+
+    background: rgba(13, 11, 14, .98);
+
+    padding: 20px 5%;
+
     flex-direction: column;
     align-items: flex-start;
+
+    border-bottom: 1px solid var(--line);
+
+    box-shadow: 0 15px 25px #0008;
   }
 
-  .navlinks.open { display: flex; }
-  .menu { display: block; }
-  .grid { grid-template-columns: 1fr 1fr; }
-  .two { grid-template-columns: 1fr; }
+  .navlinks.open {
+    display: flex;
+  }
+
+  .navlinks a {
+    width: 100%;
+    padding: 10px 0;
+  }
+
+  .menu {
+    display: block;
+  }
+
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .two {
+    grid-template-columns: 1fr;
+  }
+
+  .character-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .page-hero {
+    padding: 60px 0 45px;
+  }
+
+  main section {
+    padding: 55px 0;
+  }
+
+  .scroll-reveal {
+    transform: translateY(22px);
+    transition-duration: .75s;
+  }
 }
 
+
+/* ==============================
+   17. 響應式：手機
+============================== */
+
 @media (max-width: 480px) {
-  .grid { grid-template-columns: 1fr; }
-  .page-hero { padding: 56px 0 38px; }
+
+  .wrap {
+    width: 90%;
+  }
+
+  .nav {
+    min-height: 64px;
+  }
+
+  .brand {
+    font-size: 16px;
+  }
+
+  .navlinks {
+    top: 64px;
+  }
+
+  .page-hero {
+    padding: 50px 0 35px;
+  }
+
+  .page-hero h1 {
+    font-size: 32px;
+    letter-spacing: 5px;
+  }
+
+  .page-hero p {
+    font-size: 13px;
+  }
+
+  main section {
+    padding: 45px 0;
+  }
+
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .card {
+    padding: 20px;
+  }
+
+  .card h3 {
+    font-size: 18px;
+  }
+
+  .card p {
+    font-size: 13px;
+  }
+
+  .character-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .footer {
+    padding: 25px 18px;
+    font-size: 10px;
+    line-height: 2;
+  }
+
 }
+
+
+/* ==============================
+   18. 超小型手機
+============================== */
+
+@media (max-width: 360px) {
+
+  .brand {
+    font-size: 14px;
+  }
+
+  .page-hero h1 {
+    font-size: 27px;
+  }
+
+  .section-title {
+    font-size: 24px;
+  }
+
+  .character-options {
+    gap: 9px;
+  }
+
+}
+
+
+/* ==============================
+   19. 無障礙：減少動態效果
+============================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  .fade-in,
+  .scroll-reveal {
+    opacity: 1;
+    transform: none;
+  }
+
+}
+
+/* =========================================
+   修正卡牌分類下拉選單被父層裁切
+========================================= */
+
+/* 包含下拉選單的卡片允許內容溢出 */
+
+.card:has(.card-dropdown) {
+  overflow: visible !important;
+}
+
+/* 下拉選單所在區域提高層級 */
+
+.card-category {
+  position: relative;
+  z-index: 110;
+  overflow: visible !important;
+}
+
+.card-category__heading {
+  position: relative;
+  z-index: 111;
+  overflow: visible !important;
+}
+
+.card-dropdown {
+  position: relative;
+  z-index: 999;
+  overflow: visible !important;
+}
+
+.card-dropdown__menu {
+  position: absolute;
+  z-index: 1000;
+  max-height: 320px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* 下方卡牌區域不要蓋住選單 */
+
+.card-category__count,
+.card-archive-grid {
+  position: relative;
+  z-index: 1;
+}
+

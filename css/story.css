@@ -1,1 +1,1052 @@
-/* 故事頁專用樣式：目前原始 styles.css 未包含故事頁專屬規則。 */
+
+/* =====================================
+   夜路・番婆｜故事背景頁面
+===================================== */
+
+/* =====================================
+   HERO 故事封面
+===================================== */
+
+.story-hero {
+  min-height: 680px;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  overflow: hidden;
+
+  background:
+    linear-gradient(
+      to bottom,
+      rgba(5, 5, 8, 0.25),
+      rgba(5, 5, 8, 0.65),
+      #100e0e
+    ),
+    url("../assets/images/1.jpg")
+    center center / cover no-repeat;
+}
+
+.hero-overlay {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse at center,
+      transparent 10%,
+      rgba(0, 0, 0, 0.45) 100%
+    );
+}
+
+.hero-content {
+  position: relative;
+  z-index: 1;
+  padding: 80px 20px;
+  animation: fadeUp 1.2s ease;
+}
+
+.hero-label {
+  color: #c17b7d;
+  font-size: 12px;
+  letter-spacing: 5px;
+}
+
+.hero-content h1 {
+  margin: 28px 0;
+  color: var(--cream);
+  font-size: clamp(48px, 8vw, 86px);
+  font-family: "Noto Serif TC", serif;
+  letter-spacing: 12px;
+  text-shadow: 0 4px 25px rgba(0, 0, 0, 0.9);
+}
+
+.hero-divider {
+  width: 65px;
+  height: 2px;
+  background: var(--red);
+  margin: 30px auto;
+}
+
+.hero-subtitle {
+  font-size: 19px;
+  letter-spacing: 3px;
+  color: #e2d5c4;
+}
+
+.hero-description {
+  margin-top: 35px;
+  line-height: 2.3;
+  color: #b9aea0;
+  font-size: 15px;
+}
+
+.hero-bottom {
+  position: absolute;
+  bottom: 25px;
+  width: 100%;
+  color: #95877b;
+  font-size: 10px;
+  letter-spacing: 4px;
+}
+
+.story-button {
+  display: inline-block;
+  margin-top: 38px;
+  padding: 13px 35px;
+  border: 1px solid rgba(190, 130, 130, 0.6);
+  color: #e0d0c0;
+  text-decoration: none;
+  letter-spacing: 3px;
+  font-size: 13px;
+  transition: 0.3s;
+}
+
+.story-button:hover {
+  background: var(--red);
+  border-color: var(--red);
+  color: white;
+  transform: translateY(-3px);
+}
+
+/* =====================================
+   故事區塊
+===================================== */
+
+.story-section,
+.phenomenon-section,
+.mark-section,
+.village-section,
+.ending-section {
+  padding: 110px 20px;
+}
+
+.story-container {
+  width: min(100%, 950px);
+  margin: 0 auto;
+}
+
+.chapter-heading {
+  text-align: center;
+  margin-bottom: 65px;
+}
+
+.chapter-heading span {
+  color: var(--red2);
+  font-size: 12px;
+  letter-spacing: 5px;
+}
+
+.chapter-heading h2 {
+  margin: 20px 0 10px;
+  color: #e0d1bd;
+  font-size: 32px;
+  letter-spacing: 5px;
+  font-weight: 500;
+}
+
+.chapter-heading p {
+  color: #786d64;
+  font-size: 10px;
+  letter-spacing: 4px;
+}
+
+/* =====================================
+   故事文字
+===================================== */
+
+.story-content {
+  max-width: 720px;
+  margin: 0 auto;
+  line-height: 2.5;
+  font-size: 16px;
+  letter-spacing: 1px;
+  color: #c8beb0;
+}
+
+.story-content p,
+.story-text p {
+  margin-bottom: 30px;
+}
+
+.story-intro {
+  color: #e3c9b4;
+  font-size: 20px;
+}
+
+.red-text {
+  color: var(--red-light);
+}
+
+/* =====================================
+   禁忌警告
+===================================== */
+
+.warning-box {
+  margin: 45px 0;
+  padding: 35px 25px;
+  border-left: 3px solid var(--red);
+  background: rgba(130, 35, 48, 0.12);
+}
+
+.warning-box p {
+  color: #d7a4a2;
+  font-size: 17px;
+  text-align: center;
+  letter-spacing: 2px;
+  margin: 15px 0;
+}
+
+/* =====================================
+   第二章：黑夜中的異象
+===================================== */
+
+.phenomenon-section {
+  background:
+    linear-gradient(
+      rgba(10, 10, 12, 0.78),
+      rgba(10, 10, 12, 0.92)
+    ),
+    url("../assets/images/2.jpg")
+    center center / cover no-repeat;
+}
+
+.phenomenon-section .story-content {
+  margin-bottom: 50px;
+}
+
+.phenomenon-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+}
+
+.phenomenon-card {
+  position: relative;
+  min-height: 260px;
+  padding: 35px 25px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--line);
+  transition: 0.35s;
+}
+
+.phenomenon-card:hover {
+  transform: translateY(-8px);
+  background: rgba(130, 35, 48, 0.12);
+  border-color: rgba(174, 90, 100, 0.6);
+}
+
+.phenomenon-number {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  color: #67544f;
+  font-size: 12px;
+  letter-spacing: 2px;
+}
+
+.phenomenon-icon {
+  color: var(--red2);
+  font-size: 32px;
+  margin-bottom: 25px;
+}
+
+.phenomenon-card h3 {
+  color: #e2cbbb;
+  font-size: 19px;
+  letter-spacing: 3px;
+}
+
+.phenomenon-card p {
+  color: var(--text-soft);
+  font-size: 14px;
+  line-height: 2;
+  margin-top: 18px;
+}
+
+/* =====================================
+   第三章：血色手印
+===================================== */
+
+.mark-section {
+  background:
+    linear-gradient(
+      rgba(8, 10, 12, 0.78),
+      rgba(8, 10, 12, 0.94)
+    ),
+    url("../assets/images/3.jpg")
+    center center / cover no-repeat;
+}
+
+/* 桌機：左圖右文字 */
+
+.mark-section .mark-content {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: 55px;
+  width: 100%;
+}
+
+/* 血色手印圖片 */
+
+.mark-section .handprint-image {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  height: 380px;
+  margin: 0 auto;
+  object-fit: contain;
+  object-position: center;
+  filter: drop-shadow(0 0 12px rgba(130, 0, 0, 0.4));
+}
+
+/* 右側文字 */
+
+.mark-section .mark-text {
+  width: 100%;
+  min-width: 0;
+  line-height: 2.5;
+  color: #c5b7a8;
+  font-size: 16px;
+}
+
+.mark-section .mark-text p {
+  margin-bottom: 25px;
+}
+
+/* 故事引用框 */
+
+.mark-section .mark-text blockquote {
+  margin: 25px 0;
+  padding: 25px;
+  color: #d7a6a1;
+  background: rgba(125, 34, 46, 0.12);
+  border-left: 3px solid var(--red);
+  font-size: 18px;
+  line-height: 2.3;
+}
+
+/* =====================================
+   第四章：村落與舊日記
+===================================== */
+
+.village-section {
+  background: linear-gradient(
+    rgba(14, 12, 12, 0.95),
+    rgba(22, 16, 15, 0.97)
+  );
+}
+
+.rule-book {
+  max-width: 480px;
+  margin: 55px auto;
+  padding: 45px 30px;
+  text-align: center;
+  background: linear-gradient(145deg, #30241f, #1d1715);
+  border: 1px solid rgba(195, 160, 120, 0.3);
+  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.4);
+}
+
+.book-symbol {
+  color: var(--gold);
+  font-size: 35px;
+  margin-bottom: 20px;
+}
+
+.rule-book span {
+  color: #aa8a6e;
+  font-size: 10px;
+  letter-spacing: 4px;
+}
+
+.rule-book h3 {
+  margin: 25px 0;
+  color: #e1c9a8;
+  font-size: 34px;
+  letter-spacing: 8px;
+}
+
+.rule-book p {
+  color: #c4b39e;
+  line-height: 2.2;
+  font-size: 14px;
+}
+
+.book-line {
+  width: 50px;
+  height: 1px;
+  background: #9b6a58;
+  margin: 30px auto;
+}
+
+.rule-book .book-bottom {
+  color: #c47778;
+}
+
+/* =====================================
+   第五章：故事結尾
+===================================== */
+
+.ending-section {
+  background: linear-gradient(to bottom, #171111, #090808);
+}
+
+.final-quote {
+  text-align: center;
+  padding: 100px 20px 70px;
+}
+
+.final-quote span {
+  color: #9b3648;
+  font-size: 35px;
+}
+
+.final-quote h2 {
+  margin: 35px 0;
+  color: #e0c8b7;
+  font-size: clamp(23px, 4vw, 36px);
+  letter-spacing: 5px;
+  font-weight: 400;
+  text-shadow: 0 0 20px rgba(160, 40, 50, 0.3);
+}
+
+.final-quote p {
+  color: #8c6661;
+  font-size: 10px;
+  letter-spacing: 5px;
+}
+
+/* =====================================
+   遊戲銜接
+===================================== */
+
+.game-transition {
+  padding: 100px 20px;
+  text-align: center;
+  background: linear-gradient(
+    rgba(70, 18, 27, 0.7),
+    rgba(15, 10, 11, 0.95)
+  );
+}
+
+.transition-label {
+  color: #c47b7b;
+  font-size: 11px;
+  letter-spacing: 5px;
+}
+
+.game-transition h2 {
+  margin: 25px 0;
+  color: #e3d0bf;
+  font-size: 27px;
+  letter-spacing: 4px;
+}
+
+.game-transition p {
+  max-width: 600px;
+  margin: 0 auto;
+  color: #c0b1a3;
+  line-height: 2.2;
+  font-size: 14px;
+}
+
+/* =====================================
+   封面動畫
+===================================== */
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* =====================================
+   平板橫向：1024px 以下
+===================================== */
+
+@media screen and (max-width: 1024px) {
+
+  .story-hero {
+    min-height: 580px;
+    background-position: center;
+  }
+
+  .hero-content h1 {
+    font-size: 64px;
+    letter-spacing: 8px;
+  }
+
+  .story-container {
+    width: 90%;
+    max-width: 850px;
+  }
+
+  .chapter-heading h2 {
+    font-size: 29px;
+  }
+
+  .story-content {
+    max-width: 680px;
+    font-size: 15px;
+    line-height: 2.3;
+  }
+
+  .phenomenon-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 15px;
+  }
+
+  .phenomenon-card {
+    padding: 25px 18px;
+  }
+
+  .mark-section .mark-content {
+    gap: 30px;
+  }
+
+  .mark-section .handprint-image {
+    max-width: 300px;
+    height: 340px;
+  }
+}
+
+/* =====================================
+   平板直向：768px 以下
+===================================== */
+
+@media screen and (max-width: 768px) {
+
+  .story-hero {
+    min-height: 520px;
+    background-position: center;
+  }
+
+  .hero-content {
+    padding: 70px 25px;
+  }
+
+  .hero-label {
+    font-size: 10px;
+    letter-spacing: 3px;
+  }
+
+  .hero-content h1 {
+    font-size: 48px;
+    letter-spacing: 6px;
+    margin: 22px 0;
+  }
+
+  .hero-subtitle {
+    font-size: 15px;
+    letter-spacing: 2px;
+    line-height: 1.8;
+  }
+
+  .hero-description {
+    font-size: 13px;
+    line-height: 2.2;
+  }
+
+  .hero-bottom {
+    font-size: 8px;
+    letter-spacing: 2px;
+    padding: 0 10px;
+  }
+
+  .story-section,
+  .phenomenon-section,
+  .mark-section,
+  .village-section,
+  .ending-section {
+    padding: 75px 0;
+  }
+
+  .story-container {
+    width: 88%;
+  }
+
+  .chapter-heading {
+    margin-bottom: 40px;
+  }
+
+  .chapter-heading h2 {
+    font-size: 26px;
+    letter-spacing: 3px;
+  }
+
+  .chapter-heading span {
+    font-size: 10px;
+    letter-spacing: 4px;
+  }
+
+  .story-content {
+    font-size: 15px;
+    line-height: 2.2;
+    letter-spacing: 0.5px;
+  }
+
+  .story-intro {
+    font-size: 18px;
+  }
+
+  .warning-box {
+    padding: 25px 15px;
+    margin: 30px 0;
+  }
+
+  .warning-box p {
+    font-size: 14px;
+    line-height: 2;
+  }
+
+  .phenomenon-grid {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+
+  .phenomenon-card {
+    min-height: auto;
+    padding: 28px 25px;
+  }
+
+  .phenomenon-card h3 {
+    font-size: 17px;
+  }
+
+  .phenomenon-card p {
+    font-size: 14px;
+  }
+
+  .mark-section .mark-content {
+    grid-template-columns: 1fr;
+    gap: 30px;
+  }
+
+  .mark-section .handprint-image {
+    max-width: 240px;
+    height: 280px;
+  }
+
+  .mark-section .mark-text {
+    font-size: 15px;
+    line-height: 2.2;
+  }
+
+  .mark-section .mark-text blockquote {
+    font-size: 16px;
+    padding: 20px;
+  }
+
+  .rule-book {
+    width: 100%;
+    padding: 35px 20px;
+    margin: 35px auto;
+  }
+
+  .rule-book h3 {
+    font-size: 28px;
+    letter-spacing: 5px;
+  }
+
+  .final-quote {
+    padding: 65px 10px;
+  }
+
+  .final-quote h2 {
+    font-size: 25px;
+    letter-spacing: 3px;
+    line-height: 1.8;
+  }
+
+  .final-quote p {
+    font-size: 9px;
+    letter-spacing: 3px;
+  }
+
+  .game-transition {
+    padding: 75px 20px;
+  }
+
+  .game-transition h2 {
+    font-size: 22px;
+    line-height: 1.8;
+    letter-spacing: 2px;
+  }
+
+  .game-transition p {
+    font-size: 14px;
+    line-height: 2;
+  }
+
+  .story-button {
+    padding: 12px 25px;
+    font-size: 12px;
+  }
+}
+
+/* =====================================
+   手機：480px 以下
+===================================== */
+
+@media screen and (max-width: 480px) {
+
+  .story-hero {
+    min-height: 480px;
+    background-position: center center;
+  }
+
+  .hero-content {
+    padding: 60px 18px;
+  }
+
+  .hero-content h1 {
+    font-size: 40px;
+    letter-spacing: 5px;
+  }
+
+  .hero-subtitle {
+    font-size: 13px;
+  }
+
+  .hero-description {
+    font-size: 12px;
+    line-height: 2.3;
+  }
+
+  .hero-label {
+    letter-spacing: 2px;
+  }
+
+  .story-section,
+  .phenomenon-section,
+  .mark-section,
+  .village-section,
+  .ending-section {
+    padding: 60px 0;
+  }
+
+  .story-container {
+    width: 88%;
+  }
+
+  .chapter-heading {
+    margin-bottom: 32px;
+  }
+
+  .chapter-heading h2 {
+    font-size: 22px;
+    letter-spacing: 2px;
+  }
+
+  .chapter-heading p {
+    font-size: 9px;
+  }
+
+  .story-content {
+    font-size: 14px;
+    line-height: 2.2;
+    letter-spacing: 0.3px;
+  }
+
+  .story-intro {
+    font-size: 17px;
+  }
+
+  .warning-box {
+    padding: 22px 10px;
+  }
+
+  .warning-box p {
+    font-size: 12px;
+    letter-spacing: 1px;
+  }
+
+  .phenomenon-card {
+    padding: 25px 20px;
+  }
+
+  .phenomenon-icon {
+    font-size: 26px;
+  }
+
+  .mark-section .handprint-image {
+    max-width: 190px;
+    height: 230px;
+  }
+
+  .mark-section .mark-text {
+    font-size: 14px;
+    line-height: 2.2;
+  }
+
+  .mark-section .mark-text blockquote {
+    font-size: 14px;
+    line-height: 2.1;
+    padding: 18px;
+  }
+
+  .rule-book {
+    padding: 30px 15px;
+  }
+
+  .rule-book h3 {
+    font-size: 25px;
+  }
+
+  .rule-book p {
+    font-size: 12px;
+  }
+
+  .final-quote h2 {
+    font-size: 21px;
+    letter-spacing: 2px;
+  }
+
+  .final-quote p {
+    font-size: 8px;
+    letter-spacing: 2px;
+  }
+
+  .game-transition h2 {
+    font-size: 19px;
+  }
+
+  .game-transition p {
+    font-size: 13px;
+  }
+}
+
+/* =====================================
+   超小型手機：360px 以下
+===================================== */
+
+@media screen and (max-width: 360px) {
+
+  .hero-content h1 {
+    font-size: 34px;
+    letter-spacing: 3px;
+  }
+
+  .hero-subtitle {
+    font-size: 12px;
+  }
+
+  .chapter-heading h2 {
+    font-size: 20px;
+  }
+
+  .story-content {
+    font-size: 13px;
+  }
+
+  .warning-box p {
+    font-size: 11px;
+  }
+
+  .final-quote h2 {
+    font-size: 19px;
+  }
+
+  .mark-section .handprint-image {
+    max-width: 165px;
+    height: 200px;
+  }
+}
+
+/* =========================================
+   全站按鈕｜暗紅金屬與舊銅質感
+========================================= */
+
+/* 所有主要按鈕 */
+
+.btn,
+.btn-primary,
+button,
+.story-button,
+input[type="button"],
+input[type="submit"] {
+  position: relative;
+  overflow: hidden;
+
+  color: #f0dfcc;
+
+  background:
+    linear-gradient(
+      180deg,
+      #a84b59 0%,
+      #873345 35%,
+      #67202f 55%,
+      #8e3546 100%
+    );
+
+  border: 1px solid #bd7c79;
+  border-radius: 2px;
+
+  box-shadow:
+    inset 0 1px 0 rgba(255, 225, 200, 0.28),
+    inset 0 -2px 4px rgba(30, 5, 10, 0.45),
+    0 4px 12px rgba(0, 0, 0, 0.4);
+
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+
+  transition:
+    background 0.35s ease,
+    border-color 0.35s ease,
+    box-shadow 0.35s ease,
+    transform 0.35s ease;
+}
+
+/* 金屬表面反光 */
+
+.btn::before,
+.btn-primary::before,
+button::before,
+.story-button::before {
+  content: "";
+  position: absolute;
+
+  top: 0;
+  left: -120%;
+
+  width: 55%;
+  height: 100%;
+
+  background: linear-gradient(
+    110deg,
+    transparent,
+    rgba(255, 235, 210, 0.2),
+    transparent
+  );
+
+  transform: skewX(-20deg);
+  transition: left 0.65s ease;
+
+  pointer-events: none;
+}
+
+/* 滑鼠移入 */
+
+.btn:hover,
+.btn-primary:hover,
+button:hover,
+.story-button:hover,
+input[type="button"]:hover,
+input[type="submit"]:hover {
+  color: #fff4e5;
+
+  background:
+    linear-gradient(
+      180deg,
+      #bd6670 0%,
+      #9b4051 40%,
+      #762a3b 65%,
+      #a34857 100%
+    );
+
+  border-color: #d5a18b;
+
+  box-shadow:
+    inset 0 1px 0 rgba(255, 235, 210, 0.4),
+    inset 0 -2px 5px rgba(30, 5, 10, 0.35),
+    0 0 12px rgba(190, 90, 100, 0.22),
+    0 7px 18px rgba(0, 0, 0, 0.5);
+
+  transform: translateY(-2px);
+}
+
+/* 滑鼠移入時的金屬反光 */
+
+.btn:hover::before,
+.btn-primary:hover::before,
+button:hover::before,
+.story-button:hover::before {
+  left: 150%;
+}
+
+/* 次要按鈕：黑鐵與舊銅 */
+
+.btn-secondary,
+.button-secondary,
+.story-button.secondary {
+  color: #e2d0ba;
+
+  background:
+    linear-gradient(
+      180deg,
+      #40332d 0%,
+      #28201e 45%,
+      #171313 60%,
+      #302522 100%
+    );
+
+  border: 1px solid #92745d;
+
+  box-shadow:
+    inset 0 1px 0 rgba(235, 210, 175, 0.2),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.6),
+    0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.btn-secondary:hover,
+.button-secondary:hover,
+.story-button.secondary:hover {
+  color: #fff0d8;
+
+  background:
+    linear-gradient(
+      180deg,
+      #574338 0%,
+      #352720 50%,
+      #211817 100%
+    );
+
+  border-color: #c49b65;
+
+  box-shadow:
+    inset 0 1px 0 rgba(255, 230, 190, 0.25),
+    0 0 14px rgba(196, 155, 101, 0.2),
+    0 6px 15px rgba(0, 0, 0, 0.5);
+}
+
+/* 按下按鈕 */
+
+.btn:active,
+.btn-primary:active,
+.btn-secondary:active,
+.button-secondary:active,
+button:active,
+.story-button:active {
+  transform: translateY(1px);
+
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.5);
+}
+
+/* 停用狀態 */
+
+button:disabled,
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+  filter: grayscale(0.5);
+}
+
+/* 手機減少動畫 */
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .btn-primary,
+  .btn-secondary,
+  .button-secondary,
+  button,
+  .story-button {
+    transition: none;
+  }
+}
