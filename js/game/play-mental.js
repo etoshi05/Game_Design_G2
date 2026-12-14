@@ -36,7 +36,9 @@
         if (!Array.isArray(P.gameData.usedMentalCards)) {
             P.gameData.usedMentalCards = [];
         }
-
+        if (P.gameData.pendingMentalCardId === undefined) {
+            P.gameData.pendingMentalCardId = null;
+        }
         P.gameData.players.forEach(player => {
             if (!Array.isArray(player.mentalEffects)) {
                 player.mentalEffects = [];
@@ -73,54 +75,100 @@
 
 
     /* ==========================================
-       精神值損失後檢查心理干擾
+       舊版即時觸發停用
 
-       由精神值效果模組呼叫：
-       P.triggerMentalInterference(playerId, reason)
-
-       只要實際損失精神值後低於或等於 2，
-       且本回合尚未抽過，就觸發心理干擾。
+       心理干擾統一在下一回合開始時檢查，
+       精神值變動時不會立即觸發。
     ========================================== */
 
-    P.triggerMentalInterference = function (
-        playerId,
-        reason = "精神值降低"
-    ) {
+    P.triggerMentalInterference = function () {
+        return false;
+    };
+
+        /* ==========================================
+       新回合心理干擾檢查
+
+       1. 找出精神值 <= 2 的玩家
+       2. 建立依序抽卡名單
+       3. 一次只處理一位玩家
+       4. 全部完成後才進入事件階段
+    ========================================== */
+
+    P.startNewRoundMentalChecks = function () {
         if (!P.gameData) return false;
 
         P.initMentalData();
 
+        const eligiblePlayers = P.gameData.players.filter(
+            player => Number(player.sanity) <= 2
+        );
+
+        // 建立本回合心理干擾抽卡隊列
+        P.gameData.mentalDrawQueue = eligiblePlayers.map(
+            player => player.id
+        );
+
+        P.gameData.mentalDrawQueueIndex = 0;
+
+        // 標記符合條件的玩家本回合已進入抽卡流程
+        eligiblePlayers.forEach(player => {
+            player.mentalDrawnRound =
+                P.gameData.currentRound;
+        });
+
+        P.gameData.pendingMentalPlayerId = null;
+        P.gameData.pendingMentalReason = null;
+
+        if (!P.save()) {
+            return false;
+        }
+
+        P.processNextMentalDraw();
+
+        return true;
+    };
+
+
+    /* ==========================================
+       處理下一位需要抽心理干擾卡的玩家
+    ========================================== */
+
+    P.processNextMentalDraw = function () {
+        if (!P.gameData) return false;
+
+        const queue = P.gameData.mentalDrawQueue || [];
+        const index = Number(
+            P.gameData.mentalDrawQueueIndex || 0
+        );
+
+        // 所有玩家都完成抽卡
+        if (index >= queue.length) {
+            P.finishNewRoundMentalChecks();
+            return true;
+        }
+
+        const playerId = queue[index];
+
         const player = P.STATE.getPlayer(playerId);
 
-        if (!player) return false;
-
-        // 精神值高於 2 不觸發
-        if (player.sanity > 2) {
-            return false;
+        if (!player) {
+            P.gameData.mentalDrawQueueIndex = index + 1;
+            P.processNextMentalDraw();
+            return true;
         }
 
-        // 本回合已經抽過，不可重複抽取
-        if (P.hasDrawnMentalCard(player)) {
-            return false;
-        }
-
-        // 標記本回合已觸發
-        player.mentalDrawnRound =
-            P.gameData.currentRound;
-
-        // 建立待抽卡紀錄
-        P.gameData.pendingMentalPlayerId =
-            player.id;
-
+        P.gameData.pendingMentalPlayerId = player.id;
         P.gameData.pendingMentalReason =
-            reason;
+            "新回合開始時精神值不高於 2";
 
         P.gameData = P.STATE.get();
 
-        P.save();
+        if (!P.save()) {
+            return false;
+        }
 
         P.addLog(
-            `${player.name} 因${reason}，精神值降至 ${player.sanity}，觸發心理干擾。`
+            `${player.name} 精神值為 ${player.sanity}，需要抽取本回合的心理干擾卡。`
         );
 
         P.renderMentalPicker(player);
@@ -129,6 +177,80 @@
     };
 
 
+    /* ==========================================
+       完成目前玩家的心理干擾
+       接著處理隊列中的下一位玩家
+    ========================================== */
+
+    P.advanceMentalDrawQueue = function () {
+        if (!P.gameData) return false;
+
+        const queue = P.gameData.mentalDrawQueue;
+
+        if (!Array.isArray(queue)) {
+            return false;
+        }
+
+        const index = Number(
+            P.gameData.mentalDrawQueueIndex || 0
+        );
+
+        // 確認目前仍有尚未處理的玩家
+        if (index >= queue.length) {
+            P.finishNewRoundMentalChecks();
+            return true;
+        }
+
+        // 推進至下一位玩家
+        P.gameData.mentalDrawQueueIndex = index + 1;
+
+        P.gameData.pendingMentalPlayerId = null;
+        P.gameData.pendingMentalReason = null;
+
+        if (!P.save()) {
+            return false;
+        }
+
+        P.gameData = P.STATE.get();
+
+        P.processNextMentalDraw();
+
+        return true;
+    };
+
+
+    /* ==========================================
+       新回合心理干擾全部完成
+       正式進入事件階段
+    ========================================== */
+
+    P.finishNewRoundMentalChecks = function () {
+        if (!P.gameData) return false;
+
+        P.gameData.pendingMentalPlayerId = null;
+        P.gameData.pendingMentalReason = null;
+
+        P.gameData.mentalDrawQueue = [];
+        P.gameData.mentalDrawQueueIndex = 0;
+
+        P.gameData.currentPhase = "event";
+
+        P.gameData = P.STATE.get();
+
+        if (!P.save()) {
+            return false;
+        }
+
+        P.closeMentalPicker();
+
+        P.addLog(
+            `第 ${P.gameData.currentRound} 回合心理干擾檢查完成，進入事件階段。`
+        );
+
+        P.renderAll();
+
+        return true;
+    };
     /* ==========================================
        顯示心理干擾卡選擇介面
 
@@ -364,6 +486,22 @@
             card.effect.type ===
             "reveal-clue-and-lose-sanity"
         ) {
+            P.gameData.pendingMentalCardId = card.id;
+            // 先同步並儲存已選擇的心理干擾卡
+            P.gameData = P.STATE.get();
+
+            if (!P.save()) {
+                P.STATE.set(stateBeforeMental);
+                P.gameData = P.STATE.get();
+
+                P.showInlineMessage(
+                    "心理干擾卡儲存失敗，已還原原本的遊戲狀態。"
+                );
+
+                return;
+            }
+
+            // 儲存成功後，再讓主持人選擇要公開的線索
             P.renderMentalCluePicker(
                 currentPlayer,
                 card
@@ -418,6 +556,9 @@
         P.closeMentalPicker();
 
         P.renderAll();
+
+        // 完成目前玩家後，處理下一位玩家
+        P.advanceMentalDrawQueue();
     };
 
 
@@ -552,6 +693,19 @@
 
                 return;
             }
+            // 避免同一張線索重複公開
+            if (
+                P.gameData.publicClues?.some(item =>
+                    item.cardId === clue.id &&
+                    item.playerId === player.id
+                )
+            ) {
+                P.showInlineMessage(
+                    "這張線索已經公開過，請選擇其他線索。"
+                );
+
+                return;
+            }
 
             const stateBeforeReveal = JSON.parse(
                 JSON.stringify(P.STATE.get())
@@ -604,6 +758,7 @@
 
             P.gameData.pendingMentalPlayerId = null;
             P.gameData.pendingMentalReason = null;
+            P.gameData.pendingMentalCardId = null;
 
             P.gameData = P.STATE.get();
 
@@ -643,6 +798,9 @@
             P.showInlineMessage(
                 `已公開線索：${clue.name}\n\n精神值減少 1 點，目前為 ${currentPlayer.sanity}。`
             );
+
+            // MIND-06 完成後，繼續處理下一位玩家
+            P.advanceMentalDrawQueue();
         });
 
 
@@ -744,16 +902,49 @@
         }).filter(Boolean);
     };
 
-
     /* ==========================================
-       回合開始時重置心理干擾卡
+    結算階段：結束本回合心理干擾效果
 
-       心理干擾卡在下一回合開始時回到牌堆。
-       每位玩家也可以在新回合再次觸發。
+    1. 清除本回合 MIND-01～05 效果
+    2. 不重置本回合抽卡紀錄
+    3. 不提前歸還已使用的心理干擾卡
+    4. MIND-06 為立即效果，不受影響
+    ========================================== */
+
+    P.clearMentalEffectsAtSettlement = function () {
+        if (!P.gameData || !Array.isArray(P.gameData.players)) {
+            return false;
+        }
+
+        const currentRound = P.gameData.currentRound;
+
+        P.gameData.players.forEach(player => {
+            if (!Array.isArray(player.mentalEffects)) {
+                player.mentalEffects = [];
+                return;
+            }
+
+            player.mentalEffects = player.mentalEffects.filter(
+                effect => !(
+                    effect.duration === "current-round" &&
+                    effect.round === currentRound
+                )
+            );
+        });
+
+        return true;
+    };
+    /* ==========================================
+       新回合開始前重置心理干擾
+
+       1. 清除上一回合限時效果
+       2. 心理干擾卡歸還牌堆
+       3. 清除上一回合抽卡紀錄
+       4. 清除舊的抽卡隊列
     ========================================== */
 
     P.resetMentalEffectsForNewRound = function () {
-        if (!P.gameData) return;
+        if (!P.gameData) return false;
 
         P.initMentalData();
 
@@ -766,13 +957,18 @@
             player.mentalDrawnRound = null;
         });
 
-        // 心理干擾卡回到牌堆
         P.gameData.usedMentalCards = [];
 
         P.gameData.pendingMentalPlayerId = null;
         P.gameData.pendingMentalReason = null;
+        P.gameData.pendingMentalCardId = null;
 
-        P.save();
+        P.gameData.mentalDrawQueue = [];
+        P.gameData.mentalDrawQueueIndex = 0;
+
+        P.closeMentalPicker();
+
+        return P.save();
     };
 
 

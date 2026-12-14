@@ -19,7 +19,20 @@
         return;
     }
 
+    /* ==========================================
+    MIND-03｜確認地點是否有隊友
+    ========================================== */
 
+    P.hasTeammateAtLocation = function (player, location) {
+        if (!player || !location || !P.gameData) {
+            return false;
+        }
+
+        return P.gameData.players.some(otherPlayer =>
+            otherPlayer.id !== player.id &&
+            otherPlayer.location === location
+        );
+    };
     /* ==========================================
        探索卡牌選擇介面
     ========================================== */
@@ -65,7 +78,7 @@
 
         placeSelect.className = "setup-field-select";
 
-        const availablePlaces = isEvent01Investigation
+        let availablePlaces = isEvent01Investigation
             ? ["老屋"]
             : [
                 "老屋",
@@ -74,6 +87,25 @@
                 "舊檔案室",
                 "中央營地"
             ];
+
+        // MIND-03：只能探索有隊友所在的地點
+        if (
+            typeof P.hasMentalEffect === "function" &&
+            P.hasMentalEffect(player, "require-teammate-location")
+        ) {
+            availablePlaces = availablePlaces.filter(place =>
+                P.hasTeammateAtLocation(player, place)
+            );
+
+            if (availablePlaces.length === 0) {
+                P.showInlineMessage(
+                    `${player.name} 受到「無法辨識的影子」影響，目前沒有隊友所在的地點可以探索。`
+                );
+
+                container.hidden = true;
+                return;
+            }
+        }
 
         availablePlaces.forEach(place => {
             const option = P.makeElement(
@@ -520,7 +552,30 @@
 
         const guideChoice = options.guideChoice || "first";
 
+        /* ==========================================
+        MIND-03｜隊友陪同探索限制
+        ========================================== */
 
+        const latestPlayer = P.STATE.getPlayer(player.id);
+
+        if (!latestPlayer) {
+            P.showInlineMessage("找不到玩家資料。");
+            return;
+        }
+
+        // MIND-03：探索地點必須至少有一名隊友
+        if (
+            typeof P.hasMentalEffect === "function" &&
+            P.hasMentalEffect(latestPlayer, "require-teammate-location")
+        ) {
+            if (!P.hasTeammateAtLocation(latestPlayer, place)) {
+                P.showInlineMessage(
+                    "受到「無法辨識的影子」影響，必須前往至少有一名隊友所在的地點才能探索。"
+                );
+
+                return;
+            }
+        }
         /* ==========================================
            檢查角色能力模式
         ========================================== */
@@ -952,8 +1007,29 @@
             return;
         }
 
-
         /* ==========================================
+           每次成功探索固定消耗 1 點精神值
+           EVENT-01 調查也包含在內
+        ========================================== */
+
+        const explorationSanityResult = P.EFFECTS.changeSanity(
+            player.id,
+            -1
+        );
+
+        if (
+            !explorationSanityResult ||
+            !explorationSanityResult.success
+        ) {
+            rollbackExplore(
+                explorationSanityResult?.message ||
+                "探索精神值扣除失敗，已取消整次探索。"
+            );
+
+            return;
+        }
+
+         /* ==========================================
            重新取得最新遊戲狀態
         ========================================== */
 

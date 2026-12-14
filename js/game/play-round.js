@@ -97,31 +97,21 @@
         if (!P.gameData) {
             return false;
         }
-        
-        const state = P.gameData;
 
-        if (!Array.isArray(state.players)) {
+        if (typeof P.resetMentalEffectsForNewRound !== "function") {
+            console.error("心理干擾重置模組尚未載入。");
             return false;
         }
 
-        // 清除所有玩家上一回合的心理干擾效果
-        state.players.forEach(player => {
-            player.mentalEffects = [];
-            player.mentalDrawnRound = null;
-        });
+        const result = P.resetMentalEffectsForNewRound();
 
-        // 將上一回合抽出的心理卡歸還牌庫
-        state.usedMentalCards = [];
-        state.pendingMentalCards = [];
-
-        return true;
+        return result !== false;
     };
 
 
     /* ==========================================
        階段切換
     ========================================== */
-
     P.changePhase = function (direction) {
         if (!P.gameData) {
             return;
@@ -133,6 +123,14 @@
             );
             return;
         }
+        // 心理干擾尚未完成時，不可切換階段
+        if (P.gameData.pendingMentalPlayerId) {
+            P.showInlineMessage(
+                "請先完成目前玩家的心理干擾抽卡及效果處理，才能切換階段。"
+            );
+            return;
+        }
+
 
         const currentIndex = P.PHASES.findIndex(
             item => item.id === P.gameData.currentPhase
@@ -196,9 +194,33 @@
             return;
         }
 
-        P.gameData.currentPhase =
-            P.PHASES[nextIndex].id;
+        // 記錄即將進入的階段
+        const nextPhase = P.PHASES[nextIndex].id;
 
+        // 更新目前階段
+        P.gameData.currentPhase = nextPhase;
+
+        // 如果進入結算階段，立即結束本回合心理干擾效果
+        if (nextPhase === "settlement") {
+            if (
+                typeof P.clearMentalEffectsAtSettlement === "function"
+            ) {
+                const cleared = P.clearMentalEffectsAtSettlement();
+
+                if (!cleared) {
+                    P.STATE.set(stateBefore);
+                    P.gameData = P.STATE.get();
+
+                    P.showInlineMessage(
+                        "心理干擾效果結算失敗，已還原操作前狀態。"
+                    );
+
+                    return;
+                }
+            }
+        }
+
+        // 儲存階段及心理干擾狀態
         if (!P.save()) {
             P.STATE.set(stateBefore);
             P.gameData = P.STATE.get();
@@ -215,10 +237,26 @@
 
     /* ==========================================
        下一回合
+
+       新回合流程：
+       1. 確認上一回合已結算
+       2. 進入下一回合
+       3. 清除上一回合心理干擾
+       4. 檢查所有玩家精神值
+       5. 符合條件者依序抽卡
+       6. 全部完成後進入事件階段
     ========================================== */
 
     P.nextRound = function () {
         if (!P.gameData) {
+            return;
+        }
+
+        // 心理干擾尚未完成時不可進入下一回合
+        if (P.gameData.pendingMentalPlayerId) {
+            P.showInlineMessage(
+                "請先完成目前玩家的心理干擾抽卡及效果處理。"
+            );
             return;
         }
 
@@ -280,13 +318,13 @@
             return;
         }
 
-        // 進入下一回合
+        // 進入下一回合，但先保留結算階段
         P.gameData.currentRound++;
-        P.gameData.currentPhase = "event";
+        P.gameData.currentPhase = "settlement";
         P.gameData.currentPlayerIndex = 0;
         P.gameData.currentEvent = null;
 
-        // 清除上一回合心理干擾效果
+        // 清除上一回合心理干擾效果及歸還卡牌
         if (!P.resetMentalEffects()) {
             P.STATE.set(stateBefore);
             P.gameData = P.STATE.get();
@@ -305,13 +343,13 @@
             eventResult.hidden = true;
         }
 
-        // 清空上一回合的事件卡選擇介面
         const eventPicker = P.$("eventCardPicker");
 
         if (eventPicker) {
             eventPicker.innerHTML = "";
         }
 
+        // 儲存新回合初始狀態
         if (!P.save()) {
             P.STATE.set(stateBefore);
             P.gameData = P.STATE.get();
@@ -328,6 +366,23 @@
         P.addLog(
             `進入第 ${P.gameData.currentRound} 回合，上一回合心理干擾卡已歸還牌庫。`
         );
+
+        // 檢查新回合所有玩家的精神值
+        if (
+            typeof P.startNewRoundMentalChecks !== "function"
+        ) {
+            P.showInlineMessage(
+                "心理干擾檢查模組尚未載入。"
+            );
+            return;
+        }
+
+        if (!P.startNewRoundMentalChecks()) {
+            P.showInlineMessage(
+                "新回合心理干擾檢查失敗，請確認遊戲資料。"
+            );
+            return;
+        }
     };
 
 
@@ -339,7 +394,13 @@
         if (!P.gameData) {
             return;
         }
-
+        // 心理干擾尚未完成時，不可返回上一回合
+        if (P.gameData.pendingMentalPlayerId) {
+            P.showInlineMessage(
+                "請先完成目前玩家的心理干擾抽卡及效果處理，才能返回上一回合。"
+            );
+            return;
+        }
         if (P.pendingAction) {
             P.showInlineMessage(
                 "請先完成或取消目前待處理的行動，才能返回上一回合。"
@@ -440,6 +501,13 @@
     ========================================== */
 
     P.undoLastAction = function () {
+        // 心理干擾尚未完成時，不可撤銷操作
+        if (P.gameData?.pendingMentalPlayerId) {
+            P.showInlineMessage(
+                "請先完成目前玩家的心理干擾抽卡及效果處理，才能撤銷操作。"
+            );
+            return;
+        }
         if (P.pendingAction) {
             P.showInlineMessage(
                 "目前有尚未完成的行動，請先完成或取消，再執行撤銷。"
@@ -501,6 +569,35 @@
         P.showGamePanels();
         P.ensureDynamicContainers();
         P.renderAll();
+
+        // 恢復尚未完成的心理干擾流程
+        const pendingPlayerId =
+            P.gameData.pendingMentalPlayerId;
+
+        if (pendingPlayerId) {
+            const player = P.STATE.getPlayer(pendingPlayerId);
+
+            if (player) {
+                const pendingCardId =
+                    P.gameData.pendingMentalCardId;
+
+                // 已選 MIND-06，恢復線索選擇介面
+                if (pendingCardId) {
+                    const card = P.getMentalCard(pendingCardId);
+
+                    if (card) {
+                        P.renderMentalCluePicker(player, card);
+                    } else {
+                        console.error("找不到待處理的心理干擾卡。");
+                    }
+                }
+
+                // 尚未選卡，恢復心理干擾抽卡介面
+                else {
+                    P.renderMentalPicker(player);
+                }
+            }
+        }
     };
 
 

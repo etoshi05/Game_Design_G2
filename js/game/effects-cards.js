@@ -1,3 +1,4 @@
+
 /* ==========================================
    NIGHT ROAD｜卡牌效果統一執行
    檔案：effects-cards.js
@@ -7,6 +8,11 @@
     "use strict";
 
     const E = window.NIGHTROAD_EFFECTS;
+
+    if (!E) {
+        console.error("找不到 NIGHTROAD_EFFECTS 核心模組。");
+        return;
+    }
 
     E.apply = function (cardId, playerId, context = {}) {
         if (!E.checkModules()) {
@@ -68,13 +74,17 @@
             return E.verifyRule(effect.ruleId, context);
         }
 
-        // 保存執行前的完整狀態，供失敗時還原
+        // 備份執行前的完整狀態
         const backup = JSON.parse(JSON.stringify(state));
 
-        // 一般卡牌自行建立快照；
-        // 雙卡探索可由外層統一建立一次快照
+        // 一般卡牌自行建立快照
         if (context.skipSnapshot !== true) {
-            E.snapshot();
+            if (!E.snapshot()) {
+                return E.result(
+                    false,
+                    "無法建立卡牌操作紀錄。"
+                );
+            }
         }
 
         let actionResult;
@@ -124,6 +134,12 @@
         if (!actionResult || !actionResult.success) {
             if (context.skipSnapshot !== true) {
                 E.STATE.set(backup);
+
+                const P = window.NIGHTROAD_PLAY;
+
+                if (P) {
+                    P.gameData = E.getState();
+                }
             }
 
             return actionResult || E.result(
@@ -132,7 +148,30 @@
             );
         }
 
-        E.saveState();
+        // 同步最新狀態
+        const P = window.NIGHTROAD_PLAY;
+
+        if (P) {
+            P.gameData = E.getState();
+        }
+
+        // 儲存遊戲狀態
+        const saved = E.saveState();
+
+        if (saved === false) {
+            if (context.skipSnapshot !== true) {
+                E.STATE.set(backup);
+
+                if (P) {
+                    P.gameData = E.getState();
+                }
+            }
+
+            return E.result(
+                false,
+                "卡牌效果儲存失敗，已嘗試還原原本狀態。"
+            );
+        }
 
         E.addLog(
             `執行卡牌 ${card.id}：${card.name}｜${actionResult.message}`
@@ -149,5 +188,7 @@
             }
         );
     };
+
+    console.log("NIGHT ROAD 卡牌效果模組載入完成。");
 
 })();

@@ -33,8 +33,11 @@
     /* ==========================================
        精神值變動
 
-       精神值實際降低至 2 點或以下時，
-       通知 play-mental.js 檢查心理干擾。
+       精神值只負責增減與上下限控制。
+       不在精神值變動時立即觸發心理干擾。
+
+       心理干擾統一由 play-mental.js
+       在下一回合開始時檢查。
     ========================================== */
 
     E.changeSanity = function (playerId, amount) {
@@ -56,11 +59,11 @@
             );
         }
 
-        const maxSanity = Number.isFinite(player.maxSanity)
-            ? player.maxSanity
+        const maxSanity = Number.isFinite(Number(player.maxSanity))
+            ? Number(player.maxSanity)
             : 4;
 
-        const before = player.sanity;
+        const before = Number(player.sanity);
 
         player.sanity = Math.max(
             0,
@@ -68,33 +71,6 @@
         );
 
         const after = player.sanity;
-
-        /* ---------- 心理干擾觸發 ---------- */
-
-        // 只有實際損失精神值才檢查
-        if (
-            after < before &&
-            after <= 2
-        ) {
-            const P = window.NIGHTROAD_PLAY;
-
-            if (
-                P &&
-                typeof P.triggerMentalInterference === "function"
-            ) {
-                // 同步最新遊戲狀態
-                P.gameData = E.getState();
-
-                P.triggerMentalInterference(
-                    playerId,
-                    "精神值降低"
-                );
-            } else {
-                console.warn(
-                    "心理干擾系統尚未載入，無法觸發心理干擾卡。"
-                );
-            }
-        }
 
         return E.result(
             true,

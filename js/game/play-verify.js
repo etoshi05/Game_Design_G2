@@ -41,11 +41,26 @@
             "自動驗證規則"
         );
 
+        const hasMemoryDisruption =
+            typeof P.hasMentalEffect === "function" &&
+            P.hasMentalEffect(player, "restrict-unverified-rule");
+
         const guide = P.makeElement(
             "p",
             "",
             "請選擇玩家要驗證的規則卡，系統會依照本局隱藏規則自動判定結果。"
         );
+
+        // MIND-02：記憶錯置提醒
+        if (hasMemoryDisruption) {
+            guide.textContent +=
+                "\n\n【心理干擾｜記憶錯置】" +
+                "\n本回合不可使用尚未驗證的規則作為行動依據，" +
+                "也不可向隊友宣稱未驗證規則為真。" +
+                "\n注意：仍然可以正常進行規則驗證。";
+
+            guide.classList.add("mental-warning");
+        }
 
 
         /* ==========================================

@@ -261,12 +261,88 @@
                 `${abilityName}：${abilityUsed ? "已使用" : "尚未使用"}`
             );
 
+            // 顯示目前回合的心理干擾狀態
+            const mentalEffects =
+                typeof P.getMentalEffects === "function"
+                    ? P.getMentalEffects(player)
+                    : [];
+
+            // 心理干擾狀態與主持人提醒
+            const mentalMessages = mentalEffects.map(mentalEffect => {
+                const type = mentalEffect.effect?.type;
+
+                const messages = {
+                    "restrict-clue-reveal":
+                        "本回合不可主動公開線索，但可以回答隊友問題。",
+                    "restrict-unverified-rule":
+                        "本回合不可使用或宣稱未驗證規則。",
+                    "require-teammate-location":
+                        "本回合探索必須選擇有隊友所在的地點。",
+                    "restrict-actions":
+                        "本回合不可探索或逃離。",
+                    "restrict-event-hints":
+                        "本回合不可將事件提示視為正式逃生線索。"
+                };
+
+                return `${mentalEffect.name}：${messages[type] || "請依心理干擾卡效果執行。"}`;
+            });
+
+            const mentalStatus = P.makeElement(
+                "div",
+                "player-mental-status",
+                mentalEffects.length
+                    ? `心理干擾：\n${mentalMessages.join("\n")}`
+                    : "心理干擾：無"
+            );
+
+            if (mentalEffects.length > 0) {
+                mentalStatus.classList.add("mental-effect-active");
+            }
+
+            // 顯示已公開的線索
+            const publicClueRecords = Array.isArray(gameData.publicClues)
+                ? gameData.publicClues.filter(item =>
+                    item.playerId === player.id
+                )
+                : [];
+
+            const publicClueStatus = P.makeElement(
+                "div",
+                "player-public-clues"
+            );
+
+            publicClueStatus.appendChild(
+                P.makeElement("strong", "", "已公開線索：")
+            );
+
+            if (publicClueRecords.length > 0) {
+                publicClueRecords.forEach(record => {
+                    const clue = P.DATA.find(record.cardId);
+
+                    if (clue) {
+                        publicClueStatus.appendChild(
+                            P.makeElement(
+                                "div",
+                                "public-clue-item",
+                                `${clue.id}｜${clue.name}`
+                            )
+                        );
+                    }
+                });
+            } else {
+                publicClueStatus.appendChild(
+                    P.makeElement("span", "", "無")
+                );
+            }
+
             card.append(
                 top,
                 line,
                 bar,
                 detail,
-                abilityStatus
+                abilityStatus,
+                mentalStatus,
+                publicClueStatus
             );
 
             el.playerGrid.appendChild(card);
@@ -370,11 +446,18 @@
             player => !P.playerHasActed(player)
         );
 
+        const mentalPending = Boolean(
+            gameData.pendingMentalPlayerId
+        );
+
         const actionBlocked =
-            phase.id === "action" &&
+            mentalPending ||
             (
-                unfinishedPlayers.length > 0 ||
-                P.pendingAction
+                phase.id === "action" &&
+                (
+                    unfinishedPlayers.length > 0 ||
+                    P.pendingAction
+                )
             );
 
         el.nextPhase.disabled = actionBlocked;

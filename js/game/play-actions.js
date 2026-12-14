@@ -47,7 +47,11 @@
 
 
     /* ==========================================
-       判斷玩家是否已行動
+        判斷玩家是否已完成本回合行動
+
+        心理干擾抽卡、心理干擾效果、
+        使用道具、事件結算及角色能力
+        都不算玩家正式行動。
     ========================================== */
 
     P.playerHasActed = function (player) {
@@ -55,14 +59,18 @@
             return false;
         }
 
+        const nonTurnActions = [
+            "使用道具",
+            "事件結算",
+            "使用特殊能力",
+            "角色能力",
+            "心理干擾",
+            "心理干擾效果"
+        ];
+
         return player.actions.some(action =>
             action.round === P.gameData.currentRound &&
-            ![
-                "使用道具",
-                "事件結算",
-                "使用特殊能力",
-                "角色能力"
-            ].includes(action.action)
+            !nonTurnActions.includes(action.action)
         );
     };
 
@@ -577,6 +585,13 @@
         if (!P.gameData || P.processing) {
             return;
         }
+        // 心理干擾尚未處理完，不可開始其他玩家行動
+        if (P.gameData.pendingMentalPlayerId) {
+            P.showInlineMessage(
+                "請先完成目前玩家的心理干擾抽卡及效果處理。"
+            );
+            return;
+        }
 
         if (P.gameData.currentPhase !== "action") {
             P.showInlineMessage(
@@ -761,14 +776,12 @@
             return;
         }
 
+        // 清除待處理行動
         P.pendingAction = null;
 
         const explorePicker = P.$("exploreCardPicker");
-
         const exploreResult = P.$("exploreCardResult");
-
         const verifyPicker = P.$("verifyCardPicker");
-
         const eventOptions = P.$("eventActionOptions");
 
         if (explorePicker) {
@@ -791,36 +804,36 @@
             eventOptions.hidden = true;
         }
 
-        P.renderPlayers();
-
+        // 找出下一位尚未行動的玩家
         const nextIndex = P.gameData.players.findIndex(
             candidate => !P.playerHasActed(candidate)
         );
 
         if (nextIndex !== -1) {
-            P.el.activePlayer.value = String(nextIndex);
-
             const nextPlayer = P.gameData.players[nextIndex];
 
-            P.renderInventory();
-
+            // 先更新畫面
             P.renderPlayers();
-
+            P.renderInventory();
             P.renderPhase();
+
+            // 最後才指定下一位玩家，避免重新渲染覆蓋選擇
+            P.el.activePlayer.value = String(nextIndex);
+
+            // 更新下一位玩家的行動選項
+            P.renderEventActionOptions(nextPlayer);
+            P.renderCompanionAbilityOptions(nextPlayer);
 
             P.el.actionResult.textContent =
                 `${player.name} 已完成行動。下一位是 ${nextPlayer.name}（${nextPlayer.role}）。`;
 
             P.addLog(`自動切換至 ${nextPlayer.name}。`);
 
-            P.renderEventActionOptions(nextPlayer);
-
-            P.renderCompanionAbilityOptions(nextPlayer);
         } else {
+            // 所有人完成行動，進入結算
             P.gameData.currentPhase = "settlement";
 
             P.save();
-
             P.renderAll();
 
             P.el.actionResult.textContent =
@@ -838,7 +851,9 @@
     /* ==========================================
        切換下一位尚未行動的玩家
     ========================================== */
-
+    if (P.gameData?.pendingMentalPlayerId) {
+        return;
+    }
     P.selectNextPlayer = function () {
         if (!P.gameData || !P.el?.activePlayer) {
             return;

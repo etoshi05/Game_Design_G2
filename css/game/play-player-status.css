@@ -129,3 +129,32 @@
     font-size: 20px;
   }
 }
+
+/* 心理干擾狀態 */
+.player-mental-status {
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    line-height: 1.7;
+    white-space: pre-line;
+    color: #888;
+    background: #f2f2f2;
+}
+
+.player-mental-status.mental-effect-active {
+    color: #a33b3b;
+    background: #f8e5e5;
+    font-weight: bold;
+}
+/* MIND-02 記憶錯置提醒 */
+.mental-warning {
+    padding: 12px;
+    margin: 10px 0;
+    border-left: 4px solid #c58b42;
+    border-radius: 6px;
+    background: #fff4df;
+    color: #895b24;
+    line-height: 1.8;
+    white-space: pre-line;
+}
