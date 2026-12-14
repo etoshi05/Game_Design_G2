@@ -1,3 +1,4 @@
+
 /* ==========================================
    NIGHT ROAD｜主持人操作台主程式
    檔案：play.js
@@ -8,6 +9,7 @@
    3. 建立遊戲紀錄
    4. 啟動各功能模組
    5. 恢復遊戲進度
+   6. 初始化心理干擾系統
 ========================================== */
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -94,10 +96,18 @@ document.addEventListener("DOMContentLoaded", () => {
         [P, "restoreGame"],
         [P, "renderLogs"],
 
+        // 心理干擾系統
+        [P, "initMental"],
+        [P, "initMentalData"],
+        [P, "triggerMentalInterference"],
+        [P, "renderMentalPicker"],
+
         // 畫面更新
         [P, "renderAll"],
         [P, "renderPhase"],
         [P, "renderPlayers"],
+        [P, "renderEventActionOptions"],
+        [P, "renderCompanionAbilityOptions"],
 
         // 玩家操作
         [P, "getActivePlayer"],
@@ -200,11 +210,27 @@ document.addEventListener("DOMContentLoaded", () => {
 
     P.restoreGame();
 
-    // 更新目前玩家的特殊事件及角色能力介面
+
+    /* ==========================================
+       初始化心理干擾系統
+    ========================================== */
+
+    // 確認遊戲資料已載入後，再初始化心理干擾資料
+    if (P.gameData) {
+        P.initMental();
+        P.initMentalData();
+    }
+
+
+    /* ==========================================
+       更新目前玩家的特殊操作介面
+    ========================================== */
+
     const activePlayer = P.getActivePlayer();
 
     P.renderEventActionOptions(activePlayer);
     P.renderCompanionAbilityOptions(activePlayer);
+
 
     console.log("NIGHT ROAD 主持人操作台初始化完成。");
 

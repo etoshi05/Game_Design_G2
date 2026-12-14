@@ -1,13 +1,23 @@
+
 /* ==========================================
    NIGHT ROAD｜玩家設定與遊戲建立
    檔案：play-setup.js
 ========================================== */
 
 (() => {
+    "use strict";
+
     const P = window.NIGHTROAD_PLAY;
 
+    if (!P) {
+        console.error("找不到 NIGHTROAD_PLAY 主程式。");
+        return;
+    }
 
-    /* ---------- HTML 元素 ---------- */
+
+    /* ==========================================
+       HTML 元素
+    ========================================== */
 
     P.initElements = function () {
         const $ = P.$;
@@ -63,8 +73,15 @@
             .map(([name]) => name);
 
         if (missing.length > 0) {
-            console.error("play.html 缺少必要元素：", missing);
-            alert("遊戲程式載入失敗，請檢查 play.html 的 HTML 元素。");
+            console.error(
+                "play.html 缺少必要元素：",
+                missing
+            );
+
+            alert(
+                "遊戲程式載入失敗，請檢查 play.html 的 HTML 元素。"
+            );
+
             return false;
         }
 
@@ -72,7 +89,9 @@
     };
 
 
-    /* ---------- 玩家角色設定 ---------- */
+    /* ==========================================
+       玩家角色設定
+    ========================================== */
 
     P.renderPlayerSetup = function () {
         const el = P.el;
@@ -140,7 +159,9 @@
     };
 
 
-    /* ---------- 收集玩家角色 ---------- */
+    /* ==========================================
+       收集玩家角色
+    ========================================== */
 
     P.collectRoles = function () {
         const selects = [
@@ -151,7 +172,10 @@
 
         // 檢查遊戲人數
         if (![5, 6].includes(selects.length)) {
-            P.showInlineMessage("遊戲人數必須為 5～6 人！");
+            P.showInlineMessage(
+                "遊戲人數必須為 5～6 人！"
+            );
+
             return null;
         }
 
@@ -194,7 +218,9 @@
     };
 
 
-    /* ---------- 顯示遊戲畫面 ---------- */
+    /* ==========================================
+       顯示遊戲畫面
+    ========================================== */
 
     P.showGamePanels = function () {
         const el = P.el;
@@ -208,7 +234,9 @@
     };
 
 
-    /* ---------- 建立遊戲 ---------- */
+    /* ==========================================
+       建立遊戲
+    ========================================== */
 
     P.startGame = function () {
         if (P.gameData) {
@@ -220,7 +248,8 @@
             typeof P.STATE.createGame !== "function" ||
             typeof P.STATE.clear !== "function" ||
             !P.EFFECTS ||
-            typeof P.EFFECTS.initializeRules !== "function"
+            typeof P.EFFECTS.initializeRules !== "function" ||
+            typeof P.initMentalData !== "function"
         ) {
             P.showInlineMessage(
                 "遊戲模組尚未正確載入，請重新整理頁面。"
@@ -239,7 +268,10 @@
             const created = P.STATE.createGame(roles);
 
             if (created === false) {
-                P.showInlineMessage("遊戲建立失敗，請重新嘗試。");
+                P.showInlineMessage(
+                    "遊戲建立失敗，請重新嘗試。"
+                );
+
                 return;
             }
         } catch (error) {
@@ -281,21 +313,52 @@
 
         P.gameData = P.STATE.get();
 
-        // 初始化本局卡牌紀錄
+        /* ---------- 初始化本局卡牌紀錄 ---------- */
+
         P.gameData.usedEvents = [];
         P.gameData.usedClues = [];
         P.gameData.usedItems = [];
+        P.gameData.usedMentalCards = [];
+
         P.gameData.verifiedRules = [];
         P.gameData.escapeClues = [];
         P.gameData.legendClues = [];
 
-        // 初始化回合資料
+        P.gameData.publicClues = [];
+
+        P.gameData.pendingMentalPlayerId = null;
+        P.gameData.pendingMentalReason = null;
+        P.gameData.pendingMentalCards = [];
+
+        /* ---------- 初始化回合資料 ---------- */
+
         P.gameData.currentRound = 1;
         P.gameData.currentPhase = "event";
         P.gameData.currentPlayerIndex = 0;
 
         P.gameData.pendingCard = null;
         P.gameData.phaseCompleted = false;
+
+        /* ---------- 初始化心理干擾系統 ---------- */
+
+        // 初始化所有玩家的心理干擾資料
+        P.initMentalData();
+
+        // 取得初始化後的最新狀態
+        P.gameData = P.STATE.get();
+
+        if (!P.gameData) {
+            P.STATE.clear();
+            P.gameData = null;
+
+            P.showInlineMessage(
+                "心理干擾資料初始化失敗，請重新開始遊戲。"
+            );
+
+            return;
+        }
+
+        /* ---------- 儲存遊戲 ---------- */
 
         if (!P.save()) {
             P.STATE.clear();
@@ -308,21 +371,33 @@
             return;
         }
 
+        /* ---------- 顯示遊戲畫面 ---------- */
+
         P.showGamePanels();
 
-        P.addLog("遊戲開始，本局隱藏規則已隨機分配。");
-        P.addLog(`本局共有 ${P.gameData.playerCount} 位玩家。`);
-        P.addLog("所有玩家初始精神值為 4 點。");
+        P.addLog(
+            "遊戲開始，本局隱藏規則已隨機分配。"
+        );
 
-        P.renderAll();
-        P.addLog(`本局共有 ${P.gameData.playerCount} 位玩家。`);
-        P.addLog("所有玩家初始精神值為 4 點。");
+        P.addLog(
+            `本局共有 ${P.gameData.playerCount} 位玩家。`
+        );
+
+        P.addLog(
+            "所有玩家初始精神值為 4 點。"
+        );
+
+        P.addLog(
+            "心理干擾系統已初始化。"
+        );
 
         P.renderAll();
     };
 
 
-    /* ---------- 重新開始遊戲 ---------- */
+    /* ==========================================
+       重新開始遊戲
+    ========================================== */
 
     P.resetGame = function () {
         // 停止額外討論計時器並移除畫面
@@ -385,6 +460,7 @@
             "exploreCardPicker",
             "exploreCardResult",
             "verifyCardPicker",
+            "mentalCardPicker",
             "eventActionOptions",
             "companionAbilityOptions"
         ].forEach(id => {
@@ -395,10 +471,16 @@
                 node.hidden = true;
             }
         });
+
+        // 清除心理干擾暫存狀態
+        P.pendingMentalPlayerId = null;
+        P.pendingMentalReason = null;
     };
 
 
-    /* ---------- 綁定事件 ---------- */
+    /* ==========================================
+       綁定事件
+    ========================================== */
 
     P.initSetup = function () {
         const el = P.el;

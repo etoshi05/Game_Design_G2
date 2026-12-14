@@ -1,3 +1,4 @@
+
 /* ==========================================
    NIGHT ROAD｜玩家狀態效果
    檔案：effects-player.js
@@ -29,7 +30,12 @@
         return player.specialAbility;
     }
 
-    /* ---------- 精神值變動 ---------- */
+    /* ==========================================
+       精神值變動
+
+       精神值實際降低至 2 點或以下時，
+       通知 play-mental.js 檢查心理干擾。
+    ========================================== */
 
     E.changeSanity = function (playerId, amount) {
         const player = E.getPlayer(playerId);
@@ -61,14 +67,43 @@
             Math.min(maxSanity, before + value)
         );
 
+        const after = player.sanity;
+
+        /* ---------- 心理干擾觸發 ---------- */
+
+        // 只有實際損失精神值才檢查
+        if (
+            after < before &&
+            after <= 2
+        ) {
+            const P = window.NIGHTROAD_PLAY;
+
+            if (
+                P &&
+                typeof P.triggerMentalInterference === "function"
+            ) {
+                // 同步最新遊戲狀態
+                P.gameData = E.getState();
+
+                P.triggerMentalInterference(
+                    playerId,
+                    "精神值降低"
+                );
+            } else {
+                console.warn(
+                    "心理干擾系統尚未載入，無法觸發心理干擾卡。"
+                );
+            }
+        }
+
         return E.result(
             true,
-            `${player.name} 精神值：${before} → ${player.sanity}`,
+            `${player.name} 精神值：${before} → ${after}`,
             {
                 player,
                 before,
-                after: player.sanity,
-                change: player.sanity - before
+                after,
+                change: after - before
             }
         );
     };

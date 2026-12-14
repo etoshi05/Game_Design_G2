@@ -74,6 +74,18 @@
                 verifyPicker
             );
         }
+        // 心理干擾卡選擇容器
+        if (!P.$("mentalCardPicker")) {
+            const mentalPicker = P.makeElement("div");
+
+            mentalPicker.id = "mentalCardPicker";
+            mentalPicker.hidden = true;
+
+            P.$("verifyCardPicker").insertAdjacentElement(
+                "afterend",
+                mentalPicker
+            );
+        }
     };
 
 
@@ -85,7 +97,7 @@
         if (!P.gameData) {
             return false;
         }
-
+        
         const state = P.gameData;
 
         if (!Array.isArray(state.players)) {

@@ -78,7 +78,37 @@
             ? event
             : event?.id || null;
     };
+    /* ==========================================
+    心理干擾｜行動限制檢查
+    ========================================== */
 
+    P.checkMentalActionPermission = function (player, action) {
+        if (!player) {
+            return false;
+        }
+
+        // 沒有心理干擾判斷模組時，不阻擋一般行動
+        if (
+            typeof P.canPerformMentalRestrictedAction !== "function"
+        ) {
+            return true;
+        }
+
+        const allowed = P.canPerformMentalRestrictedAction(
+            player,
+            action
+        );
+
+        if (!allowed) {
+            P.showInlineMessage(
+                `${player.name} 受到「時間停滯」影響，目前無法執行此行動。\n\n本回合仍可移動、休息及驗證規則。`
+            );
+
+            return false;
+        }
+
+        return true;
+    };
 
     /* ==========================================
        EVENT-01：特殊事件選項
@@ -366,6 +396,17 @@
         /* ---------- 調查／開門 ---------- */
 
         if (choice === "investigate") {
+
+            // MIND-04：禁止探索類行動
+            if (
+                !P.checkMentalActionPermission(
+                    currentPlayer,
+                    "explore"
+                )
+            ) {
+                return;
+            }
+
             const result = P.EFFECTS.applyEventSanityLoss(
                 currentPlayer.id,
                 1,
@@ -381,7 +422,6 @@
                 return;
             }
 
-            // 記錄待完成的特殊探索行動
             P.pendingAction = {
                 type: "event01-investigate",
                 playerId: currentPlayer.id,
@@ -392,7 +432,6 @@
 
             P.save();
 
-            // 使用探索選擇器，限制只能選老屋卡牌
             P.showPendingAction(
                 currentPlayer,
                 "explore"
@@ -558,6 +597,14 @@
         const player = P.getActivePlayer();
 
         if (!player) {
+            return;
+        }
+
+        // MIND-04：限制探索與逃離
+        if (
+            ["explore", "escape"].includes(action) &&
+            !P.checkMentalActionPermission(player, action)
+        ) {
             return;
         }
 
@@ -835,7 +882,15 @@
             P.showInlineMessage("找不到玩家資料。");
             return;
         }
-
+        // MIND-04：即使直接呼叫逃離函式，也不能繞過限制
+        if (
+            !P.checkMentalActionPermission(
+                currentPlayer,
+                "escape"
+            )
+        ) {
+            return;
+        }
         // 防止重複逃生
         if (currentPlayer.escaped) {
             P.showInlineMessage(
