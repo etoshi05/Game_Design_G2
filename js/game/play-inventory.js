@@ -4,15 +4,20 @@
 ========================================== */
 
 (() => {
+    "use strict";
+
     const P = window.NIGHTROAD_PLAY;
 
-    // 目前選擇的道具
+    if (!P) {
+        console.error("NIGHTROAD_PLAY 尚未載入。");
+        return;
+    }
+
+
+    /* ---------- 目前選擇資料 ---------- */
+
     P.selectedInventoryItem = null;
-
-    // 目前選擇的規則卡
     P.selectedRuleId = null;
-
-    // 最近一次探索地點
     P.currentExplorationLocation = null;
 
 
@@ -21,7 +26,15 @@
     P.renderInventory = function () {
         const el = P.el;
 
-        if (!P.gameData || !el.inventoryGrid) return;
+        if (
+            !P.gameData ||
+            !el ||
+            !el.inventoryGrid ||
+            !el.inventoryDetail ||
+            !el.useItemButton
+        ) {
+            return;
+        }
 
         const player = P.getActivePlayer();
 
@@ -30,6 +43,7 @@
         el.useItemButton.disabled = true;
 
         P.selectedInventoryItem = null;
+        P.selectedRuleId = null;
 
         if (!player) {
             el.inventoryGrid.appendChild(
@@ -43,7 +57,10 @@
             return;
         }
 
-        if (!player.items || player.items.length === 0) {
+        if (
+            !Array.isArray(player.items) ||
+            player.items.length === 0
+        ) {
             el.inventoryGrid.appendChild(
                 P.makeElement(
                     "p",
@@ -84,12 +101,28 @@
     /* ---------- 選擇道具 ---------- */
 
     P.selectInventoryItem = function (item, button) {
+        if (
+            !item ||
+            !button ||
+            !P.el ||
+            !P.el.inventoryGrid ||
+            !P.el.inventoryDetail ||
+            !P.el.inventoryItemName ||
+            !P.el.inventoryItemDescription ||
+            !P.el.inventoryUseOptions ||
+            !P.el.useItemButton
+        ) {
+            return;
+        }
+
         P.selectedInventoryItem = item;
         P.selectedRuleId = null;
 
         P.el.inventoryGrid
             .querySelectorAll(".inventory-card")
-            .forEach(card => card.classList.remove("active"));
+            .forEach(card => {
+                card.classList.remove("active");
+            });
 
         button.classList.add("active");
 
@@ -109,11 +142,10 @@
             return;
         }
 
-        // 舊日記：建立規則卡選擇欄位
-        if (
-            item.id === "ITEM-02" ||
-            effect.type === "rule-discussion-support"
-        ) {
+
+        /* ---------- 舊日記：選擇規則卡 ---------- */
+
+        if (effect.type === "rule-discussion-support") {
             const label = P.makeElement(
                 "label",
                 "",
@@ -134,8 +166,10 @@
 
             if (!Array.isArray(P.DATA.rules)) {
                 console.error("找不到規則卡資料：P.DATA.rules");
+
                 P.el.inventoryUseOptions.textContent =
                     "目前無法載入規則卡清單。";
+
                 P.el.useItemButton.disabled = true;
                 return;
             }
@@ -161,6 +195,9 @@
             );
         }
 
+
+        /* ---------- 顯示道具消耗資訊 ---------- */
+
         const consumeText = P.makeElement(
             "p",
             "",
@@ -178,7 +215,21 @@
     /* ---------- 使用道具 ---------- */
 
     P.handleUseItem = function () {
-        if (!P.gameData || !P.selectedInventoryItem) return;
+        if (!P.gameData || !P.selectedInventoryItem) {
+            return;
+        }
+
+        if (
+            !P.el ||
+            !P.el.actionResult ||
+            !P.EFFECTS ||
+            typeof P.EFFECTS.useItem !== "function" ||
+            !P.STATE ||
+            typeof P.STATE.get !== "function"
+        ) {
+            console.error("道具系統或必要介面尚未完整載入。");
+            return;
+        }
 
         const player = P.getActivePlayer();
 
@@ -188,10 +239,46 @@
         }
 
         const item = P.selectedInventoryItem;
-        const context = {};
         const effect = item.useEffect;
 
-        // 舊日記：自動取得目前選擇的規則卡
+        if (!effect || !effect.type) {
+            P.el.actionResult.textContent =
+                "此道具尚未設定使用效果。";
+
+            return;
+        }
+
+        if (
+            !Array.isArray(player.items) ||
+            !player.items.includes(item.id)
+        ) {
+            P.el.actionResult.textContent =
+                "玩家目前沒有持有這個道具。";
+
+            return;
+        }
+
+
+        /* ---------- 舊式懷錶：先確認計時器 ---------- */
+
+        if (
+            effect.type === "extra-rule-discussion" &&
+            typeof P.startExtraDiscussion !== "function"
+        ) {
+            P.el.actionResult.textContent =
+                "找不到額外討論計時功能，無法使用舊式懷錶。";
+
+            return;
+        }
+
+
+        /* ---------- 建立使用條件 ---------- */
+
+        const context = {};
+
+
+        /* ---------- 舊日記：取得選擇的規則卡 ---------- */
+
         if (effect.type === "rule-discussion-support") {
             if (!P.selectedRuleId) {
                 P.el.actionResult.textContent =
@@ -204,7 +291,9 @@
             context.ruleId = P.selectedRuleId;
         }
 
-        // 自動取得目前事件名稱
+
+        /* ---------- 自動取得目前事件名稱 ---------- */
+
         if (effect.triggerEvent) {
             const currentEvent = P.gameData.currentEvent;
 
@@ -213,10 +302,7 @@
                     ? P.DATA.find(currentEvent)
                     : currentEvent;
 
-            context.eventName =
-                eventCard?.name ||
-                currentEvent?.name ||
-                "";
+            context.eventName = eventCard?.name || "";
 
             if (!context.eventName) {
                 P.el.actionResult.textContent =
@@ -226,30 +312,39 @@
             }
         }
 
-        // 紅線：自動取得最近一次選擇的探索地點
+
+        /* ---------- 紅線：確認探索地點 ---------- */
+
         if (effect.location) {
             context.location =
                 P.currentExplorationLocation || "";
 
-            if (!context.location) {
+            if (context.location !== effect.location) {
                 P.el.actionResult.textContent =
-                    "目前沒有探索地點紀錄，無法使用此道具。";
+                    `此道具只能在${effect.location}探索時使用。`;
 
                 return;
             }
         }
 
-        // 直接執行道具效果
+
+        /* ---------- 執行道具效果 ---------- */
+
         const result = P.EFFECTS.useItem(
             player.id,
             item.id,
             context
         );
 
-        if (!result.success) {
-            P.el.actionResult.textContent = result.message;
+        if (!result || !result.success) {
+            P.el.actionResult.textContent =
+                result?.message || "道具使用失敗。";
+
             return;
         }
+
+
+        /* ---------- 更新遊戲資料 ---------- */
 
         P.gameData = P.STATE.get();
 
@@ -258,18 +353,25 @@
         P.selectedInventoryItem = null;
         P.selectedRuleId = null;
 
-        // 重新更新玩家背包及遊戲畫面
         P.renderAll();
 
-        // 同步更新主持人提示
-        P.el.hostHintText.textContent = result.message;
-        P.el.hostHintText.style.color = "#c9a66b";
 
-        // 舊式懷錶：立即進入額外 3 分鐘討論
-        if (item.id === "ITEM-06") {
-            // 原本討論 2 分鐘，加上懷錶增加的 1 分鐘
-            const discussionMinutes =
-                2 + (Number(effect.extraMinutes) || 1);
+        /* ---------- 更新主持人提示 ---------- */
+
+        if (P.el.hostHintText) {
+            P.el.hostHintText.textContent = result.message;
+            P.el.hostHintText.style.color = "#c9a66b";
+        }
+
+
+        /* ---------- 舊式懷錶：額外規則討論 ---------- */
+
+        if (effect.type === "extra-rule-discussion") {
+            const extraMinutes =
+                Number(effect.extraMinutes) || 1;
+
+            // 原本討論時間為 2 分鐘，額外增加道具設定時間
+            const discussionMinutes = 2 + extraMinutes;
 
             P.startExtraDiscussion(discussionMinutes);
         }
@@ -279,6 +381,15 @@
     /* ---------- 綁定背包事件 ---------- */
 
     P.initInventory = function () {
+        if (
+            !P.el ||
+            !P.el.useItemButton ||
+            !P.el.activePlayer
+        ) {
+            console.error("玩家背包缺少必要的操作元素。");
+            return;
+        }
+
         P.el.useItemButton.addEventListener(
             "click",
             P.handleUseItem
@@ -286,6 +397,7 @@
 
         P.el.activePlayer.addEventListener("change", () => {
             P.selectedInventoryItem = null;
+            P.selectedRuleId = null;
 
             P.renderInventory();
 

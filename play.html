@@ -127,23 +127,23 @@
 
         <div class="rule-count-grid">
           <div class="rule-count-card true-count">
-            <span>真規則</span>
-            <strong>4</strong>
-            <small>張</small>
+              <span>真規則</span>
+              <strong>3</strong>
+              <small>張</small>
           </div>
 
           <div class="rule-count-card false-count">
-            <span>假規則</span>
-            <strong>3</strong>
-            <small>張</small>
+              <span>假規則</span>
+              <strong>4</strong>
+              <small>張</small>
           </div>
 
           <div class="rule-count-card conditional-count">
-            <span>條件規則</span>
-            <strong>3</strong>
-            <small>張</small>
+              <span>條件規則</span>
+              <strong>3</strong>
+              <small>張</small>
           </div>
-        </div>
+      </div>
 
         <div class="setup-actions">
           <button class="primary-btn" id="startGame">
@@ -276,8 +276,18 @@
                 <span>↗</span>
                 前往出口
               </button>
+              <button class="game-action" data-action="companion">
+                <span>♡</span>
+                互相扶持
+              </button>
             </div>
-
+            <!-- 特殊事件操作選項 -->
+            <div id="eventActionOptions" class="event-action-options" hidden>
+              <!-- 由 JavaScript 根據目前事件動態產生 -->
+            </div>
+            <div id="companionAbilityOptions" class="event-action-options" hidden>
+                <!-- 同行者能力操作介面 -->
+            </div>
             <div class="action-result" id="actionResult">
               請選擇玩家及行動。
             </div>
@@ -288,6 +298,9 @@
 
             <!-- 規則驗證 -->
             <div id="verifyCardPicker"></div>
+
+            <!-- 心理干擾卡選擇區 -->
+            <div id="mentalCardPicker" hidden></div>  
             <!-- =================================
                 玩家道具背包
             ================================== -->
@@ -413,15 +426,39 @@
       僅供課程展示、學習與非商業遊玩使用。© 2026 設計團隊。
     </div>
   </footer>
-  <!-- 共用網站程式 -->
+  <!-- ==========================================
+      共用網站程式
+  ========================================== -->
+
   <script src="js/common.js"></script>
 
-  <!-- 遊戲核心模組 -->
+
+  <!-- ==========================================
+      第一區：遊戲資料
+  ========================================== -->
+
+  <script src="js/game/data-roles.js"></script>
+  <script src="js/game/data-rules.js"></script>
+  <script src="js/game/data-clues.js"></script>
+  <script src="js/game/data-mental.js"></script>
+  <script src="js/game/data-items.js"></script>
+  <script src="js/game/data-events.js"></script>
   <script src="js/game/game-data.js"></script>
+
+
+  <!-- ==========================================
+      第二區：遊戲狀態與紀錄
+  ========================================== -->
+
   <script src="js/game/game-state.js"></script>
   <script src="js/game/game-history.js"></script>
   <script src="js/game/game-card-selector.js"></script>
-  
+
+
+  <!-- ==========================================
+      第三區：遊戲效果核心
+  ========================================== -->
+
   <script src="js/game/effects-core.js"></script>
   <script src="js/game/effects-rules.js"></script>
   <script src="js/game/effects-player.js"></script>
@@ -430,20 +467,48 @@
   <script src="js/game/effects-events.js"></script>
   <script src="js/game/effects-cards.js"></script>
   <script src="js/game/effects-escape.js"></script>
+
+  <!-- 卡牌效果整合 -->
   <script src="js/game/game-card-effects.js"></script>
 
-  <!-- 主持人操作台：共用設定與工具 -->
+
+  <!-- ==========================================
+      第四區：主持人操作台基本設定
+  ========================================== -->
+
   <script src="js/game/play-config.js"></script>
   <script src="js/game/play-utils.js"></script>
 
-  <!-- 主持人操作台：功能模組 -->
+
+  <!-- ==========================================
+      第五區：主持人操作台功能模組
+  ========================================== -->
+
   <script src="js/game/play-setup.js"></script>
   <script src="js/game/play-render.js"></script>
   <script src="js/game/play-inventory.js"></script>
   <script src="js/game/play-cards.js"></script>
+
+  <!-- 事件與探索 -->
+  <script src="js/game/play-events.js"></script>
+  <script src="js/game/play-explore.js"></script>
+
+  <!-- 規則驗證與玩家行動 -->
+  <script src="js/game/play-verify.js"></script>
   <script src="js/game/play-actions.js"></script>
+
+  <!-- 心理干擾與回合管理 -->
+  <script src="js/game/play-mental.js"></script>
   <script src="js/game/play-round.js"></script>
+
+  <!-- 額外討論計時器 -->
   <script src="js/game/play-timer.js"></script>
-  <!-- 主程式：最後載入 -->
+
+
+  <!-- ==========================================
+      第六區：主程式（最後載入）
+  ========================================== -->
+
   <script src="js/game/play.js"></script>
+  
 </html>

@@ -4,13 +4,26 @@
 ========================================== */
 
 (() => {
+    "use strict";
+
     const P = window.NIGHTROAD_PLAY;
 
+    if (!P) {
+        console.error("NIGHTROAD_PLAY 尚未載入。");
+        return;
+    }
+
     let timerInterval = null;
+
+
+    /* ---------- 取得計時器資料 ---------- */
 
     function getTimer() {
         return P.gameData?.extraDiscussion || null;
     }
+
+
+    /* ---------- 計算剩餘時間 ---------- */
 
     function getRemaining(timer) {
         if (timer.running && timer.endsAt) {
@@ -20,8 +33,14 @@
             );
         }
 
-        return timer.remainingSeconds;
+        return Math.max(
+            0,
+            Number(timer.remainingSeconds) || 0
+        );
     }
+
+
+    /* ---------- 時間格式 ---------- */
 
     function formatTime(seconds) {
         const minutes = Math.floor(seconds / 60);
@@ -34,16 +53,25 @@
         );
     }
 
+
+    /* ---------- 儲存計時器 ---------- */
+
     function saveTimer() {
         P.save();
     }
 
+
+    /* ---------- 停止計時器 ---------- */
+
     function stopInterval() {
-        if (timerInterval) {
+        if (timerInterval !== null) {
             clearInterval(timerInterval);
             timerInterval = null;
         }
     }
+
+
+    /* ---------- 更新倒數畫面 ---------- */
 
     function updateDisplay() {
         const timer = getTimer();
@@ -62,7 +90,9 @@
             "extraDiscussionTimerToggle"
         );
 
-        if (!display || !status || !toggleButton) return;
+        if (!display || !status || !toggleButton) {
+            return;
+        }
 
         const remaining = getRemaining(timer);
 
@@ -86,7 +116,11 @@
         }
     }
 
-    // 額外討論結束
+
+    /* ==========================================
+       額外討論結束
+    ========================================== */
+
     function finishExtraDiscussion() {
         stopInterval();
 
@@ -98,59 +132,66 @@
         timer.running = false;
         timer.endsAt = null;
 
-        // 記錄結束狀態
+        // 清除額外討論狀態
         P.gameData.extraDiscussion = null;
 
         saveTimer();
 
-        P.addLog("舊式懷錶的額外討論時間結束。");
+        P.addLog(
+            "舊式懷錶的額外討論時間結束。"
+        );
 
         // 移除額外討論計時器視窗
         P.hideExtraDiscussion();
 
-        // 回到原本遊戲畫面
+        // 恢復原本遊戲畫面
         P.renderAll();
 
-        P.el.hostHintText.textContent =
-            "額外討論時間結束，請繼續原本的遊戲流程。";
+        if (P.el?.hostHintText) {
+            P.el.hostHintText.textContent =
+                "額外討論時間結束，請繼續原本的遊戲流程。";
 
-        P.el.hostHintText.style.color = "#c9a66b";
+            P.el.hostHintText.style.color = "#c9a66b";
+        }
 
-        P.el.actionResult.textContent =
-            "舊式懷錶的額外討論已結束。";
-
-        P.el.hostHintText.textContent =
-            "額外討論時間結束，請繼續原本的遊戲流程。";
-
-        P.el.hostHintText.style.color = "#c9a66b";
-
-        P.el.actionResult.textContent =
-            "舊式懷錶的額外討論已結束。";
+        if (P.el?.actionResult) {
+            P.el.actionResult.textContent =
+                "舊式懷錶的額外討論已結束。";
+        }
     }
 
-    // 開始倒數
+
+    /* ==========================================
+       開始倒數
+    ========================================== */
+
     function startCountdown() {
         const timer = getTimer();
 
         if (!timer) return;
 
-        if (timer.remainingSeconds <= 0) {
+        // 使用原本的結束時間計算剩餘秒數
+        const remaining = getRemaining(timer);
+
+        if (remaining <= 0) {
             finishExtraDiscussion();
             return;
         }
 
+        // 保存目前剩餘時間，避免重新整理後重置
+        timer.remainingSeconds = remaining;
         timer.running = true;
         timer.endsAt =
-            Date.now() + timer.remainingSeconds * 1000;
+            Date.now() + remaining * 1000;
 
         saveTimer();
 
         stopInterval();
 
         timerInterval = setInterval(() => {
-            const remaining = getRemaining(timer);
+            const currentRemaining = getRemaining(timer);
 
-            if (remaining <= 0) {
+            if (currentRemaining <= 0) {
                 finishExtraDiscussion();
                 return;
             }
@@ -161,7 +202,11 @@
         updateDisplay();
     }
 
-    // 暫停倒數
+
+    /* ==========================================
+       暫停倒數
+    ========================================== */
+
     function pauseCountdown() {
         const timer = getTimer();
 
@@ -177,7 +222,11 @@
         updateDisplay();
     }
 
-    // 暫停／繼續
+
+    /* ==========================================
+       暫停／繼續
+    ========================================== */
+
     function toggleCountdown() {
         const timer = getTimer();
 
@@ -190,7 +239,11 @@
         }
     }
 
-    // 重新開始 3 分鐘
+
+    /* ==========================================
+       重新開始倒數
+    ========================================== */
+
     function resetCountdown() {
         const timer = getTimer();
 
@@ -198,10 +251,13 @@
 
         stopInterval();
 
-        timer.remainingSeconds = 180;
-        timer.durationSeconds = 180;
+        const duration =
+            Number(timer.durationSeconds) || 180;
+
+        timer.remainingSeconds = duration;
         timer.running = true;
-        timer.endsAt = Date.now() + 180 * 1000;
+        timer.endsAt =
+            Date.now() + duration * 1000;
 
         saveTimer();
 
@@ -217,7 +273,11 @@
         }, 250);
     }
 
-    // 建立額外討論介面
+
+    /* ==========================================
+       建立額外討論介面
+    ========================================== */
+
     P.renderExtraDiscussion = function (anchor) {
         const timer = getTimer();
 
@@ -268,15 +328,17 @@
                 </div>
             `;
 
-            anchor.insertAdjacentElement("afterend", panel);
-
+            // 暫停／繼續
             document
                 .getElementById("extraDiscussionTimerToggle")
                 .addEventListener("click", toggleCountdown);
 
+            // 重新計時
             document
                 .getElementById("extraDiscussionTimerReset")
                 .addEventListener("click", resetCountdown);
+
+            // 提前結束討論
             document
                 .getElementById("extraDiscussionFinish")
                 .addEventListener("click", () => {
@@ -284,19 +346,34 @@
                 });
         }
 
+        // 確保計時器位於目前指定的位置
+        if (
+            panel.parentElement !== anchor.parentElement ||
+            panel.previousElementSibling !== anchor
+        ) {
+            anchor.insertAdjacentElement(
+                "afterend",
+                panel
+            );
+        }
+
         updateDisplay();
 
-        // 重新整理後，繼續原本的倒數
+        // 重新整理後恢復原本倒數，不重設完整時間
         if (timer.running) {
             if (getRemaining(timer) <= 0) {
                 finishExtraDiscussion();
-            } else {
+            } else if (timerInterval === null) {
                 startCountdown();
             }
         }
     };
 
-    // 開始額外討論
+
+    /* ==========================================
+       開始額外討論
+    ========================================== */
+
     P.startExtraDiscussion = function (minutes = 3) {
         if (!P.gameData) return;
 
@@ -305,7 +382,8 @@
             return;
         }
 
-        const duration = Math.max(1, Number(minutes) || 3) * 60;
+        const duration =
+            Math.max(1, Number(minutes) || 3) * 60;
 
         P.gameData.extraDiscussion = {
             durationSeconds: duration,
@@ -317,14 +395,20 @@
         saveTimer();
 
         P.addLog(
-            `全隊立即進入額外規則討論，時間 ${minutes} 分鐘。`
+            `全隊立即進入額外規則討論，時間 ${duration / 60} 分鐘。`
         );
 
         P.renderAll();
     };
 
-    // 離開額外討論畫面
+
+    /* ==========================================
+       離開額外討論畫面
+    ========================================== */
+
     P.hideExtraDiscussion = function () {
+        stopInterval();
+
         const panel = document.getElementById(
             "extraDiscussionTimerPanel"
         );

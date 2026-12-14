@@ -1,4 +1,3 @@
-
 /* ==========================================
    NIGHT ROAD｜事件效果
    檔案：effects-events.js
@@ -9,17 +8,155 @@
 
     const E = window.NIGHTROAD_EFFECTS;
 
-    // EVENT-03｜燈光熄滅
-    // 手電筒必須由玩家主動使用
-    E.resolveEvent03 = function (playerId, action) {
+    if (!E) {
+        console.error("找不到 NIGHTROAD_EFFECTS 核心模組。");
+        return;
+    }
+
+    // 取得符合保護條件的守護者
+    function getEligibleGuardians(player) {
+        const state = E.getState();
+
+        if (!state || !Array.isArray(state.players)) {
+            return [];
+        }
+
+        return state.players.filter(guardian => {
+            if (guardian.role !== "守護者") return false;
+            if (guardian.specialAbility?.used) return false;
+
+            // 可以保護自己
+            if (guardian.id === player.id) return true;
+
+            // 只能保護同一地點的隊友
+            return Boolean(
+                guardian.location &&
+                player.location &&
+                guardian.location === player.location
+            );
+        });
+    }
+
+    /* ==========================================
+       守護者｜穩定心神
+       事件精神值扣除與保護判定
+    ========================================== */
+
+    E.applyEventSanityLoss = function (
+        playerId,
+        amount,
+        eventId,
+        reason = "事件效果",
+        options = {}
+    ) {
+        const state = E.getState();
+
+        const player = state?.players?.find(
+            item => Number(item.id) === Number(playerId)
+        );
+
+        if (!state || !player) {
+            return E.result(false, "找不到遊戲或玩家資料。");
+        }
+
+        const loss = Math.abs(Number(amount));
+
+        if (!Number.isFinite(loss) || loss <= 0) {
+            return E.result(false, "精神值扣除數值不正確。");
+        }
+
+        const guardians = getEligibleGuardians(player);
+
+        let protectedBy = null;
+        let finalLoss = loss;
+
+        // 詢問符合條件的守護者是否發動能力
+        for (const guardian of guardians) {
+            const accepted = window.confirm(
+                `${guardian.name} 可以使用「穩定心神」保護 ${player.name}。\n\n` +
+                `本次原本會損失 ${loss} 點精神值。\n` +
+                `使用後可減少 1 點損失。\n\n` +
+                `是否使用角色能力？`
+            );
+
+            if (accepted) {
+                protectedBy = guardian;
+                finalLoss = Math.max(0, loss - 1);
+                break;
+            }
+        }
+
+        // 只有獨立操作才建立快照
+        if (options?.skipSnapshot !== true) {
+            E.snapshot();
+        }
+
+        // 精神值損失大於 0 才執行變動
+        if (finalLoss > 0) {
+            const sanityResult = E.changeSanity(
+                player.id,
+                -finalLoss
+            );
+
+            if (!sanityResult.success) {
+                return sanityResult;
+            }
+        }
+
+        // 精神值變動成功後才消耗守護者能力
+        if (protectedBy) {
+            if (!protectedBy.specialAbility) {
+                protectedBy.specialAbility = {
+                    used: false
+                };
+            }
+
+            protectedBy.specialAbility.used = true;
+
+            if (!Array.isArray(protectedBy.actions)) {
+                protectedBy.actions = [];
+            }
+
+            protectedBy.actions.push({
+                round: state.currentRound,
+                action: "角色能力",
+                ability: "穩定心神",
+                targetPlayerId: player.id,
+                eventId
+            });
+        }
+
+        const message = protectedBy
+            ? `${protectedBy.name} 使用「穩定心神」保護 ${player.name}，精神值損失由 ${loss} 點減少至 ${finalLoss} 點。`
+            : `${player.name} 因${reason}，精神值減少 ${finalLoss} 點。`;
+
+        E.saveState();
+        E.addLog(message);
+
+        return E.result(true, message, {
+            player,
+            protectedBy,
+            originalLoss: loss,
+            actualLoss: finalLoss,
+            sanity: player.sanity
+        });
+    };
+
+
+    /* ==========================================
+       EVENT-03｜燈光熄滅
+    ========================================== */
+
+    E.resolveEvent03 = function (
+        playerId,
+        action,
+        options = {}
+    ) {
         const state = E.getState();
         const player = E.getPlayer(playerId);
 
         if (!state || !player) {
-            return E.result(
-                false,
-                "找不到遊戲或玩家資料。"
-            );
+            return E.result(false, "找不到遊戲或玩家資料。");
         }
 
         const currentEventId =
@@ -35,7 +172,6 @@
             );
         }
 
-        // 只有探索行動會受到影響
         if (action !== "explore") {
             return E.result(
                 true,
@@ -60,15 +196,22 @@
 
         const protection = state.protections?.[player.id];
 
-        // 玩家已主動使用手電筒
+        // 手電筒保護優先
         if (
             protection &&
             protection.type === "sanity" &&
             protection.round === state.currentRound
         ) {
-            E.snapshot();
+            // 只有獨立事件操作才建立快照
+            if (options?.skipSnapshot !== true) {
+                E.snapshot();
+            }
 
             state.eventEffectsResolved.push(resolutionKey);
+
+            if (!Array.isArray(player.actions)) {
+                player.actions = [];
+            }
 
             player.actions.push({
                 round: state.currentRound,
@@ -85,41 +228,34 @@
 
             return E.result(true, message, {
                 applied: true,
-                protected: true
+                protected: true,
+                protectionType: "flashlight"
             });
         }
 
-        // 沒有主動使用手電筒：精神值減少 1
-        E.snapshot();
-
-        const sanityResult = E.changeSanity(
+        // 沒有手電筒，交由通用事件精神值處理
+        const result = E.applyEventSanityLoss(
             player.id,
-            -1
+            1,
+            "EVENT-03",
+            "燈光熄滅事件",
+            {
+                skipSnapshot: options?.skipSnapshot === true
+            }
         );
 
-        if (!sanityResult.success) {
-            return sanityResult;
+        if (!result.success) {
+            return result;
         }
 
+        // 記錄本回合已結算
         state.eventEffectsResolved.push(resolutionKey);
 
-        player.actions.push({
-            round: state.currentRound,
-            action: "事件結算",
-            eventId: "EVENT-03",
-            result: "未使用手電筒，精神值減少 1"
-        });
-
-        const message =
-            `${player.name} 未使用手電筒，精神值減少 1 點。`;
-
         E.saveState();
-        E.addLog(message);
 
-        return E.result(true, message, {
-            applied: true,
-            protected: false,
-            sanity: player.sanity
-        });
+        return result;
     };
+
+    console.log("NIGHT ROAD 事件效果模組載入完成。");
+
 })();

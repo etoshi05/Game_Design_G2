@@ -14,7 +14,11 @@
 
         el.gameLog.innerHTML = "";
 
-        if (!P.gameData || !P.gameData.logs.length) {
+        if (
+            !P.gameData ||
+            !Array.isArray(P.gameData.logs) ||
+            !P.gameData.logs.length
+        ) {
             el.gameLog.appendChild(
                 P.makeElement("p", "", "— 尚無遊戲紀錄。")
             );
@@ -48,8 +52,14 @@
             conditional: 0
         };
 
+        if (!Array.isArray(gameData.hiddenRules)) {
+            gameData.hiddenRules = [];
+        }
+
         gameData.hiddenRules.forEach(rule => {
-            counts[rule.type]++;
+            if (Object.prototype.hasOwnProperty.call(counts, rule.type)) {
+                counts[rule.type]++;
+            }
         });
 
         el.ruleSummary.innerHTML = "";
@@ -193,7 +203,7 @@
                 P.makeElement(
                     "span",
                     "",
-                    `${player.sanity} / 4`
+                    `${player.sanity} / ${player.maxSanity || 4}`
                 )
             );
 
@@ -221,7 +231,7 @@
             fill.style.width =
                 `${Math.max(
                     0,
-                    Math.min(100, player.sanity / 4 * 100)
+                    Math.min(100, player.sanity / (player.maxSanity || 4) * 100)
                 )}%`;
 
             bar.appendChild(fill);
@@ -232,7 +242,32 @@
                 `道具：${player.items.length} 件｜線索：${player.clues.length} 張`
             );
 
-            card.append(top, line, bar, detail);
+            // 角色特殊能力狀態
+            const abilityNames = {
+                "守夜人": "預知",
+                "記錄者": "交叉比對",
+                "引路人": "尋找方向",
+                "同行者": "互相扶持",
+                "守護者": "穩定心神",
+                "探路者": "深入搜尋"
+            };
+
+            const abilityName = abilityNames[player.role] || "特殊能力";
+            const abilityUsed = player.specialAbility?.used === true;
+
+            const abilityStatus = P.makeElement(
+                "div",
+                `player-ability-status ${abilityUsed ? "ability-used" : "ability-available"}`,
+                `${abilityName}：${abilityUsed ? "已使用" : "尚未使用"}`
+            );
+
+            card.append(
+                top,
+                line,
+                bar,
+                detail,
+                abilityStatus
+            );
 
             el.playerGrid.appendChild(card);
 
@@ -262,6 +297,7 @@
         );
 
         if (!phase) return;
+
         // 舊式懷錶額外討論中：暫時顯示專用討論畫面
         if (gameData.extraDiscussion) {
             el.mainStatus.textContent =
@@ -292,10 +328,11 @@
             P.hideDiscussionTimer?.();
 
             // 顯示額外討論倒數
-            P.renderExtraDiscussion(el.eventDescription);
+            P.renderExtraDiscussion(el.hostHint);
 
             return;
         }
+
         el.mainStatus.textContent =
             `第 ${gameData.currentRound} 回合｜${phase.name}`;
 
@@ -304,6 +341,7 @@
 
         el.roundNumber.textContent =
             gameData.currentRound;
+
         // 一般討論階段固定為 2 分鐘
         const discussionHint = phase.hint;
         el.hostHintText.textContent = discussionHint;
@@ -434,7 +472,11 @@
             el.eventDescription.textContent =
                 "每位玩家依序選擇一項行動。完成後系統會自動切換下一位玩家。";
 
-            P.$("eventCardPicker").innerHTML = "";
+            const eventPicker = P.$("eventCardPicker");
+
+            if (eventPicker) {
+                eventPicker.innerHTML = "";
+            }
 
             const firstUnacted = gameData.players.findIndex(
                 player => !P.playerHasActed(player)
@@ -442,6 +484,11 @@
 
             if (firstUnacted !== -1) {
                 el.activePlayer.value = String(firstUnacted);
+
+                const currentPlayer = P.getActivePlayer();
+
+                P.renderEventActionOptions(currentPlayer);
+                P.renderCompanionAbilityOptions(currentPlayer);
             }
         }
 
@@ -454,7 +501,11 @@
             el.eventDescription.textContent =
                 "請確認所有玩家行動、事件效果及精神值變化。確認完成後即可結束本回合。";
 
-            P.$("eventCardPicker").innerHTML = "";
+            const eventPicker = P.$("eventCardPicker");
+
+            if (eventPicker) {
+                eventPicker.innerHTML = "";
+            }
         }
     };
 
@@ -473,6 +524,14 @@
 
         P.renderPhase();
         P.renderLogs();
+
+        // 額外討論結束時移除計時器
+        if (
+            !P.gameData.extraDiscussion &&
+            typeof P.hideExtraDiscussion === "function"
+        ) {
+            P.hideExtraDiscussion();
+        }
     };
 
 })();

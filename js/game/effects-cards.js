@@ -1,6 +1,5 @@
-
 /* ==========================================
-   NIGHT ROAD｜卡牌效果執行
+   NIGHT ROAD｜卡牌效果統一執行
    檔案：effects-cards.js
 ========================================== */
 
@@ -9,36 +8,23 @@
 
     const E = window.NIGHTROAD_EFFECTS;
 
-    E.apply = function (
-        cardId,
-        playerId,
-        context = {}
-    ) {
+    E.apply = function (cardId, playerId, context = {}) {
         if (!E.checkModules()) {
-            return E.result(
-                false,
-                "遊戲模組尚未正確載入。"
-            );
+            return E.result(false, "遊戲模組尚未正確載入。");
         }
 
         const state = E.getState();
         const card = E.CARD_SELECTOR.getCard(cardId);
 
         if (!state || !card) {
-            return E.result(
-                false,
-                "找不到卡牌或遊戲資料。"
-            );
+            return E.result(false, "找不到卡牌或遊戲資料。");
         }
 
         if (!card.confirmed || !card.effect) {
             return E.result(
                 false,
                 "此卡牌效果尚未建檔，無法自動執行。",
-                {
-                    requiresHost: true,
-                    card
-                }
+                { requiresHost: true, card }
             );
         }
 
@@ -52,20 +38,15 @@
             "consume-item"
         ];
 
-        if (playerRequiredTypes.includes(effect.type)) {
-            if (!E.getPlayer(playerId)) {
-                return E.result(
-                    false,
-                    "請先選擇受到影響的玩家。"
-                );
-            }
+        if (
+            playerRequiredTypes.includes(effect.type) &&
+            !E.getPlayer(playerId)
+        ) {
+            return E.result(false, "請先選擇受到影響的玩家。");
         }
 
         if (effect.type === "verify" && !effect.ruleId) {
-            return E.result(
-                false,
-                "尚未設定要驗證的規則。"
-            );
+            return E.result(false, "尚未設定要驗證的規則。");
         }
 
         const supportedTypes = [
@@ -82,15 +63,19 @@
             );
         }
 
-        // 規則驗證由規則模組處理
+        // 規則驗證由 verifyRule 自行管理快照
         if (effect.type === "verify") {
-            return E.verifyRule(
-                effect.ruleId,
-                context
-            );
+            return E.verifyRule(effect.ruleId, context);
         }
 
-        E.snapshot();
+        // 保存執行前的完整狀態，供失敗時還原
+        const backup = JSON.parse(JSON.stringify(state));
+
+        // 一般卡牌自行建立快照；
+        // 雙卡探索可由外層統一建立一次快照
+        if (context.skipSnapshot !== true) {
+            E.snapshot();
+        }
 
         let actionResult;
 
@@ -135,7 +120,12 @@
                 break;
         }
 
+        // 效果失敗：還原執行前狀態
         if (!actionResult || !actionResult.success) {
+            if (context.skipSnapshot !== true) {
+                E.STATE.set(backup);
+            }
+
             return actionResult || E.result(
                 false,
                 "卡牌效果執行失敗。"
@@ -159,4 +149,5 @@
             }
         );
     };
+
 })();

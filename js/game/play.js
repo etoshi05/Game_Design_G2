@@ -16,8 +16,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (!P) {
         console.error("play-config.js 尚未載入。");
+        alert("遊戲主程式載入失敗，請檢查 play-config.js。");
         return;
     }
+
 
     /* ==========================================
        取得既有遊戲模組
@@ -34,20 +36,93 @@ document.addEventListener("DOMContentLoaded", () => {
        檢查模組是否正確載入
     ========================================== */
 
-    if (
-        !P ||
-        !P.DATA ||
-        !P.STATE ||
-        !P.SELECTOR ||
-        !P.EFFECTS ||
-        !P.HISTORY
-    ) {
+    const requiredModules = [
+        ["遊戲資料", P.DATA],
+        ["遊戲狀態", P.STATE],
+        ["卡牌選擇", P.SELECTOR],
+        ["卡牌效果", P.EFFECTS],
+        ["遊戲紀錄", P.HISTORY]
+    ];
+
+    const missingModules = requiredModules
+        .filter(([name, module]) => !module)
+        .map(([name]) => name);
+
+    if (missingModules.length > 0) {
+
         console.error(
-            "遊戲模組沒有正確載入，請檢查 play.html 的 script 順序。"
+            "遊戲模組載入失敗：",
+            missingModules
         );
 
         alert(
-            "遊戲程式載入失敗，請檢查 game 資料夾中的程式。"
+            "遊戲模組載入不完整，請檢查 play.html 的 script 載入順序。"
+        );
+
+        return;
+    }
+
+
+    /* ==========================================
+       檢查模組必要功能是否存在
+    ========================================== */
+
+    const requiredFunctions = [
+        // 遊戲狀態
+        [P.STATE, "get"],
+        [P.STATE, "load"],
+        [P.STATE, "save"],
+        [P.STATE, "createGame"],
+        [P.STATE, "clear"],
+
+        // 遊戲紀錄
+        [P.HISTORY, "snapshot"],
+        [P.HISTORY, "undo"],
+        [P.HISTORY, "log"],
+
+        // 卡牌模組
+        [P.SELECTOR, "getCard"],
+        [P.EFFECTS, "apply"],
+
+        // 主程式初始化
+        [P, "initElements"],
+        [P, "ensureDynamicContainers"],
+        [P, "initSetup"],
+        [P, "initInventory"],
+        [P, "initActions"],
+        [P, "initRound"],
+        [P, "restoreGame"],
+        [P, "renderLogs"],
+
+        // 畫面更新
+        [P, "renderAll"],
+        [P, "renderPhase"],
+        [P, "renderPlayers"],
+
+        // 玩家操作
+        [P, "getActivePlayer"],
+        [P, "finishPlayerAction"],
+
+        // 額外討論計時器
+        [P, "startExtraDiscussion"],
+        [P, "renderExtraDiscussion"],
+        [P, "hideExtraDiscussion"]
+    ];
+
+    const missingFunctions = requiredFunctions.filter(
+        ([module, method]) =>
+            typeof module[method] !== "function"
+    );
+
+    if (missingFunctions.length > 0) {
+
+        console.error(
+            "遊戲模組缺少必要功能：",
+            missingFunctions.map(([module, method]) => method)
+        );
+
+        alert(
+            "遊戲功能載入不完整，請檢查相關 JavaScript 檔案。"
         );
 
         return;
@@ -76,6 +151,7 @@ document.addEventListener("DOMContentLoaded", () => {
     ========================================== */
 
     if (!P.initElements()) {
+        console.error("HTML 元素初始化失敗。");
         return;
     }
 
@@ -85,7 +161,10 @@ document.addEventListener("DOMContentLoaded", () => {
     ========================================== */
 
     P.addLog = function (message) {
-        if (!P.gameData) return;
+
+        if (!P.gameData) {
+            return;
+        }
 
         P.HISTORY.log(message);
 
@@ -121,6 +200,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     P.restoreGame();
 
+    // 更新目前玩家的特殊事件及角色能力介面
+    const activePlayer = P.getActivePlayer();
+
+    P.renderEventActionOptions(activePlayer);
+    P.renderCompanionAbilityOptions(activePlayer);
 
     console.log("NIGHT ROAD 主持人操作台初始化完成。");
 

@@ -9,10 +9,15 @@
 
     const E = window.NIGHTROAD_EFFECTS = {};
 
+    // 連結遊戲共用模組
     E.DATA = window.NIGHTROAD_GAME_DATA;
     E.STATE = window.NIGHTROAD_STATE;
     E.HISTORY = window.NIGHTROAD_HISTORY;
     E.CARD_SELECTOR = window.NIGHTROAD_CARD_SELECTOR;
+
+    /* ==========================================
+       統一結果格式
+    ========================================== */
 
     E.result = function (success, message, extra = {}) {
         return {
@@ -22,23 +27,50 @@
         };
     };
 
+    /* ==========================================
+       檢查必要模組
+    ========================================== */
+
     E.checkModules = function () {
         return Boolean(
             E.DATA &&
             Array.isArray(E.DATA.rules) &&
+            typeof E.DATA.find === "function" &&
+
             E.STATE &&
             typeof E.STATE.get === "function" &&
+            typeof E.STATE.set === "function" &&
             typeof E.STATE.save === "function" &&
+            typeof E.STATE.getPlayer === "function" &&
+
             E.HISTORY &&
             typeof E.HISTORY.snapshot === "function" &&
+            typeof E.HISTORY.log === "function" &&
+            typeof E.HISTORY.undo === "function" &&
+
             E.CARD_SELECTOR &&
             typeof E.CARD_SELECTOR.getCard === "function"
         );
     };
 
+    /* ==========================================
+       取得遊戲狀態
+    ========================================== */
+
     E.getState = function () {
+        if (
+            !E.STATE ||
+            typeof E.STATE.get !== "function"
+        ) {
+            return null;
+        }
+
         return E.STATE.get();
     };
+
+    /* ==========================================
+       取得玩家資料
+    ========================================== */
 
     E.getPlayer = function (playerId) {
         const state = E.getState();
@@ -48,31 +80,71 @@
         }
 
         return state.players.find(
-            player => player.id === Number(playerId)
+            player => Number(player.id) === Number(playerId)
         ) || null;
     };
 
+    /* ==========================================
+       儲存遊戲狀態
+    ========================================== */
+
     E.saveState = function () {
-        E.STATE.save();
+        if (
+            !E.STATE ||
+            typeof E.STATE.save !== "function"
+        ) {
+            return false;
+        }
+
+        return E.STATE.save();
     };
+
+    /* ==========================================
+       新增遊戲紀錄
+    ========================================== */
 
     E.addLog = function (message) {
-        if (typeof E.HISTORY.log === "function") {
-            E.HISTORY.log(message);
+        if (
+            !E.HISTORY ||
+            typeof E.HISTORY.log !== "function"
+        ) {
+            return false;
         }
+
+        return E.HISTORY.log(message);
     };
+
+    /* ==========================================
+       建立操作前快照
+    ========================================== */
 
     E.snapshot = function () {
-        if (typeof E.HISTORY.snapshot === "function") {
-            E.HISTORY.snapshot();
+        if (
+            !E.HISTORY ||
+            typeof E.HISTORY.snapshot !== "function"
+        ) {
+            return false;
         }
+
+        // 必須回傳實際快照結果
+        return E.HISTORY.snapshot();
     };
 
+    /* ==========================================
+       隨機排序
+    ========================================== */
+
     E.shuffle = function (array) {
+        if (!Array.isArray(array)) {
+            return [];
+        }
+
         const result = [...array];
 
         for (let i = result.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
+            const j = Math.floor(
+                Math.random() * (i + 1)
+            );
 
             [result[i], result[j]] = [
                 result[j],
@@ -82,4 +154,7 @@
 
         return result;
     };
+
+    console.log("NIGHT ROAD 效果系統核心模組載入完成。");
+
 })();

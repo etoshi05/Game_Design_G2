@@ -6,6 +6,7 @@
 (() => {
     const P = window.NIGHTROAD_PLAY;
 
+
     /* ---------- HTML 元素 ---------- */
 
     P.initElements = function () {
@@ -36,6 +37,7 @@
 
             eventTitle: $("eventTitle"),
             eventDescription: $("eventDescription"),
+            hostHint: $("hostHint"),
             hostHintText: $("hostHintText"),
 
             actionArea: $("actionArea"),
@@ -93,7 +95,7 @@
             const label = P.makeElement(
                 "small",
                 "",
-                "選擇角色"
+                "依照現場玩家選擇登記角色"
             );
 
             const select = P.makeElement(
@@ -102,7 +104,9 @@
             );
 
             select.dataset.player = String(i);
+            select.required = true;
 
+            // 空白提示選項
             const placeholder = P.makeElement(
                 "option",
                 "",
@@ -110,8 +114,12 @@
             );
 
             placeholder.value = "";
+            placeholder.disabled = true;
+            placeholder.selected = true;
+
             select.appendChild(placeholder);
 
+            // 加入六張角色卡
             P.ROLES.forEach(role => {
                 const option = P.makeElement(
                     "option",
@@ -123,8 +131,8 @@
                 select.appendChild(option);
             });
 
-            // 預設依照玩家順序分配角色
-            select.value = P.ROLES[i];
+            // 不預設角色，由主持人手動登記
+            select.value = "";
 
             card.append(title, label, select);
             el.playerSetupGrid.appendChild(card);
@@ -141,6 +149,7 @@
             )
         ];
 
+        // 檢查遊戲人數
         if (![5, 6].includes(selects.length)) {
             P.showInlineMessage("遊戲人數必須為 5～6 人！");
             return null;
@@ -148,6 +157,7 @@
 
         const roles = [];
 
+        // 檢查每位玩家是否選擇角色
         for (let i = 0; i < selects.length; i++) {
             const role = selects[i].value;
 
@@ -159,9 +169,19 @@
                 return null;
             }
 
+            // 確認選擇的角色存在於角色清單
+            if (!P.ROLES.includes(role)) {
+                P.showInlineMessage(
+                    `玩家 ${i + 1} 選擇的角色不存在，請重新選擇。`
+                );
+
+                return null;
+            }
+
             roles.push(role);
         }
 
+        // 檢查角色是否重複
         if (new Set(roles).size !== roles.length) {
             P.showInlineMessage(
                 "角色不可重複，請重新分配！"
@@ -191,25 +211,71 @@
     /* ---------- 建立遊戲 ---------- */
 
     P.startGame = function () {
-        if (P.gameData) return;
+        if (P.gameData) {
+            return;
+        }
+
+        if (
+            !P.STATE ||
+            typeof P.STATE.createGame !== "function" ||
+            typeof P.STATE.clear !== "function" ||
+            !P.EFFECTS ||
+            typeof P.EFFECTS.initializeRules !== "function"
+        ) {
+            P.showInlineMessage(
+                "遊戲模組尚未正確載入，請重新整理頁面。"
+            );
+
+            return;
+        }
 
         const roles = P.collectRoles();
 
-        if (!roles) return;
+        if (!roles) {
+            return;
+        }
 
         try {
-            P.STATE.createGame(roles);
+            const created = P.STATE.createGame(roles);
+
+            if (created === false) {
+                P.showInlineMessage("遊戲建立失敗，請重新嘗試。");
+                return;
+            }
         } catch (error) {
-            P.showInlineMessage(error.message);
+            console.error("遊戲建立失敗：", error);
+
+            P.showInlineMessage(
+                `遊戲建立失敗：${error.message}`
+            );
+
             return;
         }
 
         P.gameData = P.STATE.get();
 
+        if (!P.gameData) {
+            P.STATE.clear();
+            P.gameData = null;
+
+            P.showInlineMessage(
+                "無法取得遊戲資料，請重新嘗試。"
+            );
+
+            return;
+        }
+
+        // 初始化本局隱藏規則
         const ruleResult = P.EFFECTS.initializeRules();
 
         if (!ruleResult.success) {
-            P.showInlineMessage(ruleResult.message);
+            P.STATE.clear();
+            P.gameData = null;
+
+            P.showInlineMessage(
+                `遊戲初始化失敗：${ruleResult.message}\n請重新嘗試開始遊戲。`
+            );
+
             return;
         }
 
@@ -223,6 +289,7 @@
         P.gameData.escapeClues = [];
         P.gameData.legendClues = [];
 
+        // 初始化回合資料
         P.gameData.currentRound = 1;
         P.gameData.currentPhase = "event";
         P.gameData.currentPlayerIndex = 0;
@@ -230,11 +297,24 @@
         P.gameData.pendingCard = null;
         P.gameData.phaseCompleted = false;
 
-        P.save();
+        if (!P.save()) {
+            P.STATE.clear();
+            P.gameData = null;
+
+            P.showInlineMessage(
+                "遊戲儲存失敗，請重新嘗試開始遊戲。"
+            );
+
+            return;
+        }
 
         P.showGamePanels();
 
         P.addLog("遊戲開始，本局隱藏規則已隨機分配。");
+        P.addLog(`本局共有 ${P.gameData.playerCount} 位玩家。`);
+        P.addLog("所有玩家初始精神值為 4 點。");
+
+        P.renderAll();
         P.addLog(`本局共有 ${P.gameData.playerCount} 位玩家。`);
         P.addLog("所有玩家初始精神值為 4 點。");
 
@@ -245,6 +325,11 @@
     /* ---------- 重新開始遊戲 ---------- */
 
     P.resetGame = function () {
+        // 停止額外討論計時器並移除畫面
+        if (typeof P.hideExtraDiscussion === "function") {
+            P.hideExtraDiscussion();
+        }
+
         P.STATE.clear();
 
         P.gameData = null;
@@ -252,6 +337,7 @@
         P.selectedInventoryItem = null;
         P.selectedRuleId = null;
         P.currentExplorationLocation = null;
+        P.processing = false;
 
         const el = P.el;
 
@@ -263,6 +349,24 @@
         P.setVisible(el.bottomControls, false);
 
         el.playerCount.value = "5";
+
+        // 重置玩家背包
+        if (el.inventoryGrid) {
+            el.inventoryGrid.innerHTML = "";
+        }
+
+        if (el.inventoryDetail) {
+            el.inventoryDetail.hidden = true;
+        }
+
+        if (el.useItemButton) {
+            el.useItemButton.disabled = true;
+        }
+
+        // 重置操作提示
+        if (el.actionResult) {
+            el.actionResult.textContent = "請選擇玩家及行動。";
+        }
 
         el.mainStatus.textContent = "等待遊戲開始";
         el.mainStatus.style.color = "";
@@ -280,13 +384,15 @@
             "eventCardResult",
             "exploreCardPicker",
             "exploreCardResult",
-            "verifyCardPicker"
+            "verifyCardPicker",
+            "eventActionOptions",
+            "companionAbilityOptions"
         ].forEach(id => {
             const node = P.$(id);
 
             if (node) {
                 node.innerHTML = "";
-                node.hidden = false;
+                node.hidden = true;
             }
         });
     };
@@ -314,4 +420,5 @@
 
         P.renderPlayerSetup();
     };
+
 })();

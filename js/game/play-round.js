@@ -1,20 +1,32 @@
 /* ==========================================
    NIGHT ROAD｜回合與階段管理
    檔案：play-round.js
+
+   負責：
+   1. 建立動態卡牌容器
+   2. 管理遊戲階段
+   3. 管理回合切換
+   4. 管理心理干擾卡歸還
+   5. 檢查遊戲結局條件
+   6. 撤銷上一個操作
+   7. 恢復遊戲進度
 ========================================== */
 
 (() => {
+    "use strict";
+
     const P = window.NIGHTROAD_PLAY;
 
 
-    /* ---------- 確保動態卡牌容器存在 ---------- */
+    /* ==========================================
+       確保動態卡牌容器存在
+    ========================================== */
 
     P.ensureDynamicContainers = function () {
         const el = P.el;
 
         if (!P.$("eventCardPicker")) {
             const eventPicker = P.makeElement("div");
-
             eventPicker.id = "eventCardPicker";
 
             el.eventDescription.insertAdjacentElement(
@@ -25,7 +37,6 @@
 
         if (!P.$("eventCardResult")) {
             const eventResult = P.makeElement("div");
-
             eventResult.id = "eventCardResult";
 
             P.$("eventCardPicker").insertAdjacentElement(
@@ -36,7 +47,6 @@
 
         if (!P.$("exploreCardPicker")) {
             const explorePicker = P.makeElement("div");
-
             explorePicker.id = "exploreCardPicker";
 
             el.actionResult.insertAdjacentElement(
@@ -47,7 +57,6 @@
 
         if (!P.$("exploreCardResult")) {
             const exploreResult = P.makeElement("div");
-
             exploreResult.id = "exploreCardResult";
 
             P.$("exploreCardPicker").insertAdjacentElement(
@@ -58,7 +67,6 @@
 
         if (!P.$("verifyCardPicker")) {
             const verifyPicker = P.makeElement("div");
-
             verifyPicker.id = "verifyCardPicker";
 
             P.$("exploreCardResult").insertAdjacentElement(
@@ -69,22 +77,61 @@
     };
 
 
-    /* ---------- 階段切換 ---------- */
+    /* ==========================================
+       清除上一回合心理干擾
+    ========================================== */
+
+    P.resetMentalEffects = function () {
+        if (!P.gameData) {
+            return false;
+        }
+
+        const state = P.gameData;
+
+        if (!Array.isArray(state.players)) {
+            return false;
+        }
+
+        // 清除所有玩家上一回合的心理干擾效果
+        state.players.forEach(player => {
+            player.mentalEffects = [];
+            player.mentalDrawnRound = null;
+        });
+
+        // 將上一回合抽出的心理卡歸還牌庫
+        state.usedMentalCards = [];
+        state.pendingMentalCards = [];
+
+        return true;
+    };
+
+
+    /* ==========================================
+       階段切換
+    ========================================== */
 
     P.changePhase = function (direction) {
-        if (!P.gameData || P.pendingAction) {
-            if (P.pendingAction) {
-                P.showInlineMessage(
-                    "請先完成目前玩家的卡牌選擇及確認。"
-                );
-            }
+        if (!P.gameData) {
+            return;
+        }
 
+        if (P.pendingAction) {
+            P.showInlineMessage(
+                "請先完成目前玩家的卡牌選擇及確認。"
+            );
             return;
         }
 
         const currentIndex = P.PHASES.findIndex(
             item => item.id === P.gameData.currentPhase
         );
+
+        if (currentIndex < 0) {
+            P.showInlineMessage(
+                "目前遊戲階段資料異常，無法切換階段。"
+            );
+            return;
+        }
 
         const nextIndex = currentIndex + direction;
 
@@ -104,7 +151,6 @@
                 P.showInlineMessage(
                     "請先選擇本回合實際抽到的事件卡。"
                 );
-
                 return;
             }
         }
@@ -119,43 +165,67 @@
             );
 
             if (unfinished.length > 0) {
+                P.showInlineMessage(
+                    `${unfinished.map(player => player.name).join("、")} 還未完成行動。`
+                );
                 return;
             }
         }
 
-        P.HISTORY.snapshot();
+        const stateBefore = JSON.parse(
+            JSON.stringify(P.gameData)
+        );
+
+        // 保存操作前狀態
+        if (!P.HISTORY.snapshot()) {
+            P.showInlineMessage(
+                "無法保存目前紀錄，請稍後再試。"
+            );
+            return;
+        }
 
         P.gameData.currentPhase =
             P.PHASES[nextIndex].id;
 
-        P.save();
+        if (!P.save()) {
+            P.STATE.set(stateBefore);
+            P.gameData = P.STATE.get();
 
-        P.renderAll();
-
-        P.addLog(
-            `進入${P.PHASES[nextIndex].name}。`
-        );
-    };
-
-
-    /* ---------- 下一回合 ---------- */
-
-    P.nextRound = function () {
-        if (!P.gameData || P.pendingAction) return;
-
-        if (P.gameData.currentRound >= 6) {
-            P.showEndingCheck();
+            P.showInlineMessage(
+                "遊戲資料儲存失敗，已還原操作前狀態。"
+            );
             return;
         }
 
+        P.renderAll();
+    };
+
+
+    /* ==========================================
+       下一回合
+    ========================================== */
+
+    P.nextRound = function () {
+        if (!P.gameData) {
+            return;
+        }
+
+        if (P.pendingAction) {
+            P.showInlineMessage(
+                "請先完成目前玩家的卡牌選擇及確認。"
+            );
+            return;
+        }
+
+        // 必須先完成本回合結算
         if (P.gameData.currentPhase !== "settlement") {
             P.showInlineMessage(
                 "請先完成本回合的事件、討論、玩家行動及結算。"
             );
-
             return;
         }
 
+        // 確認所有玩家都已完成行動
         const unfinishedPlayers =
             P.gameData.players.filter(
                 player => !P.playerHasActed(player)
@@ -163,14 +233,14 @@
 
         if (unfinishedPlayers.length > 0) {
             P.el.hostHintText.textContent =
-                `${unfinishedPlayers.map(p => p.name).join("、")} 還未完成行動，無法進入下一回合。`;
+                `${unfinishedPlayers.map(player => player.name).join("、")} 還未完成行動，無法進入下一回合。`;
 
             P.el.hostHintText.style.color = "#e05252";
 
             return;
         }
 
-        // 檢查本回合是否已抽取事件卡
+        // 確認本回合事件卡已經選定
         if (!P.gameData.currentEvent) {
             P.el.hostHintText.textContent =
                 "本回合尚未確認事件卡，無法進入下一回合。";
@@ -180,15 +250,40 @@
             return;
         }
 
-        P.HISTORY.snapshot();
+        // 第六回合完成結算後，檢查結局
+        if (P.gameData.currentRound >= 6) {
+            P.showEndingCheck();
+            return;
+        }
 
+        const stateBefore = JSON.parse(
+            JSON.stringify(P.gameData)
+        );
+
+        // 保存操作前狀態
+        if (!P.HISTORY.snapshot()) {
+            P.showInlineMessage(
+                "無法保存目前紀錄，請稍後再試。"
+            );
+            return;
+        }
+
+        // 進入下一回合
         P.gameData.currentRound++;
-
         P.gameData.currentPhase = "event";
-
         P.gameData.currentPlayerIndex = 0;
-
         P.gameData.currentEvent = null;
+
+        // 清除上一回合心理干擾效果
+        if (!P.resetMentalEffects()) {
+            P.STATE.set(stateBefore);
+            P.gameData = P.STATE.get();
+
+            P.showInlineMessage(
+                "心理干擾狀態重置失敗，已還原遊戲資料。"
+            );
+            return;
+        }
 
         // 清除上一回合的事件卡顯示
         const eventResult = P.$("eventCardResult");
@@ -205,35 +300,89 @@
             eventPicker.innerHTML = "";
         }
 
-        P.save();
+        if (!P.save()) {
+            P.STATE.set(stateBefore);
+            P.gameData = P.STATE.get();
+            P.renderAll();
+
+            P.showInlineMessage(
+                "遊戲資料儲存失敗，已還原操作前狀態。"
+            );
+            return;
+        }
 
         P.renderAll();
 
         P.addLog(
-            `進入第 ${P.gameData.currentRound} 回合。`
+            `進入第 ${P.gameData.currentRound} 回合，上一回合心理干擾卡已歸還牌庫。`
         );
     };
 
 
-    /* ---------- 上一回合 ---------- */
+    /* ==========================================
+       上一回合
+    ========================================== */
 
     P.previousRound = function () {
-        if (
-            !P.gameData ||
-            P.gameData.currentRound <= 1
-        ) {
+        if (!P.gameData) {
             return;
         }
 
-        P.HISTORY.snapshot();
+        if (P.pendingAction) {
+            P.showInlineMessage(
+                "請先完成或取消目前待處理的行動，才能返回上一回合。"
+            );
+            return;
+        }
+
+        if (P.gameData.currentRound <= 1) {
+            P.showInlineMessage(
+                "目前已經是第一回合。"
+            );
+            return;
+        }
+
+        const stateBefore = JSON.parse(
+            JSON.stringify(P.gameData)
+        );
+
+        // 保存操作前狀態
+        if (!P.HISTORY.snapshot()) {
+            P.showInlineMessage(
+                "無法保存目前紀錄，請稍後再試。"
+            );
+            return;
+        }
 
         P.gameData.currentRound--;
-
         P.gameData.currentPhase = "event";
-
+        P.gameData.currentPlayerIndex = 0;
         P.gameData.currentEvent = null;
 
-        P.save();
+        // 清除事件卡畫面
+        const eventResult = P.$("eventCardResult");
+
+        if (eventResult) {
+            eventResult.innerHTML = "";
+            eventResult.hidden = true;
+        }
+
+        const eventPicker = P.$("eventCardPicker");
+
+        if (eventPicker) {
+            eventPicker.innerHTML = "";
+        }
+
+        if (!P.save()) {
+            P.STATE.set(stateBefore);
+            P.gameData = P.STATE.get();
+            P.renderAll();
+
+            P.showInlineMessage(
+                "遊戲資料儲存失敗，已還原操作前狀態。"
+            );
+            return;
+        }
 
         P.renderAll();
 
@@ -243,69 +392,80 @@
     };
 
 
-    /* ---------- 結局條件檢查 ---------- */
+    /* ==========================================
+       結局條件檢查
+    ========================================== */
 
     P.showEndingCheck = function () {
-        const rules =
-            P.gameData.verifiedRules.length >= 2;
-
-        const clues =
-            P.gameData.escapeClues.length >= 2;
-
-        const token = P.gameData.exitToken;
-
-        const missing = [];
-
-        if (!rules) {
-            missing.push("至少 2 條已驗證有效規則");
+        if (!P.gameData) {
+            return;
         }
 
-        if (!clues) {
-            missing.push("2 張指定逃生線索");
-        }
+        const result = P.EFFECTS.checkEscapeConditions();
 
-        if (!token) {
-            missing.push("出口通行信物");
-        }
+        if (!result || !result.success) {
+            const missing = result?.missing || [];
 
-        if (missing.length) {
             P.showInlineMessage(
                 "第六回合已結束，目前尚未達成逃離條件：\n\n" +
-                missing.map(item => "・" + item).join("\n")
+                missing
+                    .map(item => "・" + item)
+                    .join("\n")
             );
 
             return;
         }
 
         P.showInlineMessage(
-            "目前已符合基本逃離條件！\n\n請主持人確認正式逃離行動及是否達成額外傳說線索條件。"
+            "目前已符合基本逃離條件！\n\n請主持人確認玩家是否執行正式逃離行動，以及是否達成隱藏結局條件。",
+            "success"
         );
     };
 
 
-    /* ---------- 撤銷上一個操作 ---------- */
+    /* ==========================================
+       撤銷上一個操作
+    ========================================== */
 
     P.undoLastAction = function () {
+        if (P.pendingAction) {
+            P.showInlineMessage(
+                "目前有尚未完成的行動，請先完成或取消，再執行撤銷。"
+            );
+            return;
+        }
+
         const result = P.HISTORY.undo();
 
-        if (!result.success) {
-            P.showInlineMessage(result.message);
+        if (!result || !result.success) {
+            P.showInlineMessage(
+                result?.message || "復原操作失敗。"
+            );
             return;
         }
 
         P.gameData = P.STATE.get();
-
         P.pendingAction = null;
+        P.currentExplorationLocation = null;
 
         P.renderAll();
 
-        P.addLog("主持人撤銷上一個操作。");
+        P.addLog(
+            "主持人撤銷上一個操作。"
+        );
     };
 
 
-    /* ---------- 恢復遊戲 ---------- */
+    /* ==========================================
+       恢復遊戲
+    ========================================== */
 
     P.restoreGame = function () {
+        if (!P.STATE || typeof P.STATE.load !== "function") {
+            console.error("遊戲狀態模組尚未載入。");
+            return;
+        }
+
         P.gameData = P.STATE.load();
 
         if (!P.gameData) {
@@ -323,19 +483,18 @@
             return;
         }
 
+        P.pendingAction = null;
+        P.currentExplorationLocation = null;
+
         P.showGamePanels();
-
         P.ensureDynamicContainers();
-
         P.renderAll();
-
-        P.addLog(
-            "已恢復上次的遊戲進度，隱藏規則及卡牌紀錄保持不變。"
-        );
     };
 
 
-    /* ---------- 綁定階段及回合按鈕 ---------- */
+    /* ==========================================
+       綁定階段及回合按鈕
+    ========================================== */
 
     P.initRound = function () {
         const el = P.el;

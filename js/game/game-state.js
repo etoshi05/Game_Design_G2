@@ -1,190 +1,446 @@
+/* ==========================================
+   NIGHT ROAD｜遊戲狀態管理
+   檔案：game-state.js
 
-/* ========================================
-   GAME STATE｜遊戲狀態管理
-======================================== */
+   負責：
+   1. 建立遊戲及玩家資料
+   2. 管理遊戲狀態
+   3. 儲存及讀取遊戲進度
+   4. 補強舊版本存檔
+   5. 更新玩家資料
+========================================== */
 
 window.NIGHTROAD_STATE = (() => {
+    "use strict";
 
-  const STORAGE_KEY = "nightRoadHostGame_v3";
+    const STORAGE_KEY = "nightRoadHostGame_v3";
+    let state = null;
 
-  let state = null;
+    /* ==========================================
+       建立玩家
+    ========================================== */
 
-  // 建立玩家
-  function createPlayer(id, role) {
+    function createPlayer(id, role) {
+        return {
+            id,
+            name: `玩家 ${id}`,
+            role,
+
+            sanity: 4,
+            maxSanity: 4,
+
+            items: [],
+            clues: [],
+            actions: [],
+
+            location: null,
+
+            specialAbility: {
+                used: false
+            },
+
+            escaped: false
+        };
+    }
+
+    /* ==========================================
+       舊存檔玩家資料補強
+    ========================================== */
+
+    function migratePlayer(player) {
+        if (!Array.isArray(player.items)) {
+            player.items = [];
+        }
+
+        if (!Array.isArray(player.clues)) {
+            player.clues = [];
+        }
+
+        if (!Array.isArray(player.actions)) {
+            player.actions = [];
+        }
+
+        if (player.sanity == null) {
+            player.sanity = 4;
+        }
+
+        if (player.maxSanity == null) {
+            player.maxSanity = 4;
+        }
+
+        if (player.location === undefined) {
+            player.location = null;
+        }
+
+        if (player.escaped === undefined) {
+            player.escaped = false;
+        }
+
+        if (
+            !player.specialAbility ||
+            typeof player.specialAbility !== "object" ||
+            Array.isArray(player.specialAbility)
+        ) {
+            player.specialAbility = {
+                used: false
+            };
+        } else {
+            player.specialAbility.used =
+                player.specialAbility.used === true;
+        }
+
+        return player;
+    }
+
+    /* ==========================================
+       舊存檔遊戲資料補強
+    ========================================== */
+
+    function migrateGame(data) {
+        const arrayFields = [
+            "hiddenRules",
+            "verifiedRules",
+            "escapeClues",
+            "legendClues",
+            "usedEvents",
+            "usedClues",
+            "usedItems",
+            "eventEffectsResolved"
+        ];
+
+        // 補齊必要陣列
+        arrayFields.forEach(field => {
+            if (!Array.isArray(data[field])) {
+                data[field] = [];
+            }
+        });
+
+        // 補齊一般欄位
+        if (data.exitToken === undefined) {
+            data.exitToken = false;
+        }
+
+        if (data.currentEvent === undefined) {
+            data.currentEvent = null;
+        }
+
+        if (
+            !data.protections ||
+            typeof data.protections !== "object" ||
+            Array.isArray(data.protections)
+        ) {
+            data.protections = {};
+        }
+
+        if (data.hiddenEndingUnlocked === undefined) {
+            data.hiddenEndingUnlocked = false;
+        }
+
+        if (data.pendingCard === undefined) {
+            data.pendingCard = null;
+        }
+
+        if (data.phaseCompleted === undefined) {
+            data.phaseCompleted = false;
+        }
+
+        if (data.currentRound == null) {
+            data.currentRound = 1;
+        }
+
+        if (data.currentPhase == null) {
+            data.currentPhase = "event";
+        }
+
+        if (data.currentPlayerIndex == null) {
+            data.currentPlayerIndex = 0;
+        }
+
+        if (!Array.isArray(data.logs)) {
+            data.logs = [];
+        }
+
+        if (!Array.isArray(data.history)) {
+            data.history = [];
+        }
+
+        if (data.playerCount == null) {
+            data.playerCount = data.players.length;
+        }
+
+        if (data.createdAt == null) {
+            data.createdAt = new Date().toISOString();
+        }
+
+        // 補強玩家資料
+        data.players = data.players.map(migratePlayer);
+
+        return data;
+    }
+
+    /* ==========================================
+       檢查遊戲資料格式
+    ========================================== */
+
+    function isValidGameData(data) {
+        if (
+            !data ||
+            typeof data !== "object" ||
+            data.started !== true ||
+            !Array.isArray(data.players) ||
+            ![5, 6].includes(data.players.length)
+        ) {
+            return false;
+        }
+
+        // 確認每位玩家都是有效物件
+        if (
+            data.players.some(player =>
+                !player ||
+                typeof player !== "object" ||
+                Array.isArray(player)
+            )
+        ) {
+            return false;
+        }
+
+        // 確認角色不可重複
+        const roles = data.players.map(player => player.role);
+
+        if (
+            roles.some(role => !role) ||
+            new Set(roles).size !== roles.length
+        ) {
+            return false;
+        }
+
+        // 確認玩家 ID 不可重複
+        const playerIds = data.players.map(player => player.id);
+
+        if (
+            playerIds.some(id => id == null) ||
+            new Set(playerIds).size !== playerIds.length
+        ) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /* ==========================================
+       建立新遊戲
+    ========================================== */
+
+    function createGame(playerRoles) {
+        if (
+            !Array.isArray(playerRoles) ||
+            ![5, 6].includes(playerRoles.length)
+        ) {
+            throw new Error("遊戲人數必須為 5～6 人！");
+        }
+
+        if (playerRoles.some(role => !role)) {
+            throw new Error("請完成所有玩家的角色分配！");
+        }
+
+        if (new Set(playerRoles).size !== playerRoles.length) {
+            throw new Error(
+                "角色不可重複，每位玩家必須使用不同角色！"
+            );
+        }
+
+        state = {
+            started: true,
+            playerCount: playerRoles.length,
+
+            currentRound: 1,
+            currentPhase: "event",
+            currentPlayerIndex: 0,
+
+            players: playerRoles.map((role, index) =>
+                createPlayer(index + 1, role)
+            ),
+
+            hiddenRules: [],
+            verifiedRules: [],
+            escapeClues: [],
+            legendClues: [],
+
+            exitToken: false,
+
+            usedEvents: [],
+            usedClues: [],
+            usedItems: [],
+            eventEffectsResolved: [],
+
+            protections: {},
+            hiddenEndingUnlocked: false,
+
+            currentEvent: null,
+            pendingCard: null,
+            phaseCompleted: false,
+
+            logs: [],
+            history: [],
+
+            createdAt: new Date().toISOString()
+        };
+
+        save();
+
+        return state;
+    }
+
+    /* ==========================================
+       取得遊戲狀態
+    ========================================== */
+
+    function get() {
+        return state;
+    }
+
+    /* ==========================================
+       設定遊戲狀態
+       用於復原、探索失敗及歷史紀錄還原
+    ========================================== */
+
+    function set(newState) {
+        if (!isValidGameData(newState)) {
+            console.error(
+                "無法設定遊戲狀態：資料格式錯誤。"
+            );
+
+            return false;
+        }
+
+        // 補齊舊資料或歷史紀錄缺少的欄位
+        migrateGame(newState);
+
+        state = newState;
+        save();
+
+        return true;
+    }
+
+    /* ==========================================
+       儲存遊戲
+    ========================================== */
+
+    function save() {
+        if (!state) {
+            return false;
+        }
+
+        try {
+            localStorage.setItem(
+                STORAGE_KEY,
+                JSON.stringify(state)
+            );
+
+            return true;
+        } catch (error) {
+            console.error("遊戲資料儲存失敗：", error);
+            return false;
+        }
+    }
+
+    /* ==========================================
+       載入遊戲
+    ========================================== */
+
+    function load() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+
+            if (!raw) {
+                return null;
+            }
+
+            const data = JSON.parse(raw);
+
+            // 檢查存檔基本格式
+            if (!isValidGameData(data)) {
+                throw new Error("遊戲資料格式錯誤");
+            }
+
+            // 補強舊存檔缺少的欄位
+            migrateGame(data);
+
+            state = data;
+
+            // 將補強後的資料重新寫入存檔
+            save();
+
+            return state;
+        } catch (error) {
+            console.error(
+                "遊戲資料讀取失敗：",
+                error
+            );
+
+            return null;
+        }
+    }
+
+    /* ==========================================
+       清除遊戲
+    ========================================== */
+
+    function clear() {
+        state = null;
+        localStorage.removeItem(STORAGE_KEY);
+    }
+
+    /* ==========================================
+       取得指定玩家
+    ========================================== */
+
+    function getPlayer(playerId) {
+        if (
+            !state ||
+            !Array.isArray(state.players)
+        ) {
+            return null;
+        }
+
+        return state.players.find(player =>
+            player.id === Number(playerId)
+        ) || null;
+    }
+
+    /* ==========================================
+       更新玩家資料
+    ========================================== */
+
+    function updatePlayer(playerId, callback) {
+        if (typeof callback !== "function") {
+            return false;
+        }
+
+        const player = getPlayer(playerId);
+
+        if (!player) {
+            return false;
+        }
+
+        callback(player);
+        save();
+
+        return true;
+    }
+
+    /* ==========================================
+       對外提供功能
+    ========================================== */
+
     return {
-      id,
-      name: `玩家 ${id}`,
-      role,
-      sanity: 4,
-      maxSanity: 4,
-      items: [],
-      clues: [],
-      actions: [],
-      escaped: false
+        createGame,
+        get,
+        set,
+        save,
+        load,
+        clear,
+        getPlayer,
+        updatePlayer
     };
-  }
-
-  // 建立遊戲
-  function createGame(playerRoles) {
-
-    // 檢查玩家人數
-    if (!Array.isArray(playerRoles) ||
-        ![5, 6].includes(playerRoles.length)) {
-      throw new Error("遊戲人數必須為 5～6 人！");
-    }
-
-    // 檢查角色是否重複
-    if (new Set(playerRoles).size !== playerRoles.length) {
-      throw new Error("角色不可重複，每位玩家必須使用不同角色！");
-    }
-
-    // 檢查角色是否為空
-    if (playerRoles.some(role => !role)) {
-      throw new Error("請完成所有玩家的角色分配！");
-    }
-
-    state = {
-      started: true,
-
-      playerCount: playerRoles.length,
-
-      currentRound: 1,
-
-      currentPhase: "event",
-
-      currentPlayerIndex: 0,
-
-      players: playerRoles.map((role, index) =>
-        createPlayer(index + 1, role)
-      ),
-
-      hiddenRules: [],
-
-      verifiedRules: [],
-
-      escapeClues: [],
-
-      legendClues: [],
-
-      exitToken: false,
-
-      usedEvents: [],
-
-      usedClues: [],
-
-      usedItems: [],
-
-      currentEvent: null,
-
-      logs: [],
-
-      history: [],
-
-      createdAt: new Date().toISOString()
-    };
-
-    save();
-
-    return state;
-  }
-
-  function get() {
-    return state;
-  }
-
-  function set(newState) {
-    state = newState;
-    save();
-  }
-
-  function save() {
-
-    if (!state) return;
-
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify(state)
-    );
-
-  }
-
-  function load() {
-
-    try {
-
-      const raw = localStorage.getItem(STORAGE_KEY);
-
-      if (!raw) return null;
-
-      const data = JSON.parse(raw);
-
-      if (
-        data.started !== true ||
-        !Array.isArray(data.players) ||
-        ![5, 6].includes(data.players.length) ||
-        new Set(data.players.map(p => p.role)).size !== data.players.length ||
-        !Array.isArray(data.hiddenRules) ||
-        !Array.isArray(data.logs) ||
-        !Array.isArray(data.history)
-      ) {
-        throw new Error("遊戲資料格式錯誤");
-      }
-
-      state = data;
-
-      return state;
-
-    } catch (error) {
-
-      console.error("遊戲資料讀取失敗", error);
-
-      return null;
-
-    }
-
-  }
-
-  function clear() {
-
-    state = null;
-
-    localStorage.removeItem(STORAGE_KEY);
-
-  }
-
-  function getPlayer(playerId) {
-
-    if (!state) return null;
-
-    return state.players.find(player =>
-      player.id === Number(playerId)
-    ) || null;
-
-  }
-
-  function updatePlayer(playerId, callback) {
-
-    const player = getPlayer(playerId);
-
-    if (!player) return false;
-
-    callback(player);
-
-    save();
-
-    return true;
-
-  }
-
-  return {
-    createGame,
-    get,
-    set,
-    save,
-    load,
-    clear,
-    getPlayer,
-    updatePlayer
-  };
-
 })();

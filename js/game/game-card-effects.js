@@ -14,27 +14,76 @@
         return;
     }
 
+    /* ==========================================
+       檢查效果功能是否完整載入
+    ========================================== */
+
+    const requiredEffects = [
+        "generateRandomRules",
+        "initializeRules",
+        "verifyRule",
+        "evaluateCondition",
+        "apply",
+        "useItem",
+        "resolveEvent03",
+        "applyEventSanityLoss",
+        "changeSanity",
+        "useCompanionAbility",
+        "collectItem",
+        "consumeItem",
+        "collectClue",
+        "collectEscapeClue",
+        "collectExitToken",
+        "checkEscapeConditions"
+    ];
+
+    const missingEffects = requiredEffects.filter(
+        method => typeof E[method] !== "function"
+    );
+
+    if (missingEffects.length > 0) {
+        console.error(
+            "卡牌效果模組載入不完整：",
+            missingEffects
+        );
+
+        return;
+    }
+
+    /* ==========================================
+       整合並匯出卡牌效果
+    ========================================== */
+
     window.NIGHTROAD_CARD_EFFECTS = {
+        // 規則卡效果
         generateRandomRules: E.generateRandomRules,
         initializeRules: E.initializeRules,
         verifyRule: E.verifyRule,
         evaluateCondition: E.evaluateCondition,
 
+        // 一般卡牌效果
         apply: E.apply,
         useItem: E.useItem,
         resolveEvent03: E.resolveEvent03,
-
+        applyEventSanityLoss: E.applyEventSanityLoss,
         changeSanity: E.changeSanity,
 
+        // 角色能力
+        useCompanionAbility: E.useCompanionAbility,
+
+        // 道具效果
         collectItem: E.collectItem,
         consumeItem: E.consumeItem,
 
+        // 線索效果
         collectClue: E.collectClue,
         collectEscapeClue: E.collectEscapeClue,
         collectExitToken: E.collectExitToken,
 
+        // 逃生條件
         checkEscapeConditions: E.checkEscapeConditions
     };
 
     console.log("NIGHT ROAD 卡牌效果系統載入完成。");
+
 })();

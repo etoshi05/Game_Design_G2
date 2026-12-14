@@ -1,11 +1,17 @@
 /* ==========================================
    NIGHT ROAD｜遊戲設定
+   檔案：play-config.js
 ========================================== */
 
 window.NIGHTROAD_PLAY = window.NIGHTROAD_PLAY || {};
 
 (() => {
+    "use strict";
+
     const P = window.NIGHTROAD_PLAY;
+
+
+    /* ---------- 角色設定 ---------- */
 
     P.ROLES = [
         "守夜人",
@@ -15,6 +21,9 @@ window.NIGHTROAD_PLAY = window.NIGHTROAD_PLAY || {};
         "守護者",
         "探路者"
     ];
+
+
+    /* ---------- 遊戲階段 ---------- */
 
     P.PHASES = [
         {
@@ -39,11 +48,18 @@ window.NIGHTROAD_PLAY = window.NIGHTROAD_PLAY || {};
         }
     ];
 
+
+    /* ---------- 規則數量 ---------- */
+
     P.RULE_COUNTS = {
         true: 4,
         false: 3,
         conditional: 3
     };
 
+
+    /* ---------- 遊戲儲存設定 ---------- */
+
     P.STORAGE_KEY = "nightRoadHostGame_v3";
+
 })();

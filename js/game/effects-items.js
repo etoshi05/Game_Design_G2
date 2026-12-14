@@ -1,4 +1,3 @@
-
 /* ==========================================
    NIGHT ROAD｜道具效果
    檔案：effects-items.js
@@ -8,6 +7,12 @@
     "use strict";
 
     const E = window.NIGHTROAD_EFFECTS;
+
+    if (!E) {
+        console.error("NIGHTROAD_EFFECTS 尚未載入。");
+        return;
+    }
+
 
     /* ---------- 取得道具 ---------- */
 
@@ -20,6 +25,10 @@
 
         if (!itemId) {
             return E.result(false, "缺少道具編號。");
+        }
+
+        if (player.items.includes(itemId)) {
+            return E.result(false, "玩家已經持有此道具。");
         }
 
         player.items.push(itemId);
@@ -84,6 +93,10 @@
             );
         }
 
+        if (!Array.isArray(player.actions)) {
+            player.actions = [];
+        }
+
         const itemIndex = player.items.indexOf(itemId);
 
         if (itemIndex === -1) {
@@ -111,19 +124,24 @@
             );
         }
 
-        // 檢查事件觸發條件
+
+        /* ---------- 檢查事件觸發條件 ---------- */
+
         if (effect.triggerEvent) {
-            const eventCard = state.currentEvent
-                ? E.DATA.find(state.currentEvent)
-                : null;
+            let eventCard = null;
+
+            if (state.currentEvent) {
+                if (typeof state.currentEvent === "string") {
+                    eventCard = E.DATA.find(state.currentEvent);
+                } else {
+                    eventCard = state.currentEvent;
+                }
+            }
 
             const eventName =
                 context.eventName || eventCard?.name;
 
-            if (
-                !eventName ||
-                eventName !== effect.triggerEvent
-            ) {
+            if (eventName !== effect.triggerEvent) {
                 return E.result(
                     false,
                     `此道具只能在「${effect.triggerEvent}」事件時使用。`
@@ -131,7 +149,9 @@
             }
         }
 
-        // 檢查使用地點
+
+        /* ---------- 檢查使用地點 ---------- */
+
         if (
             effect.location &&
             context.location !== effect.location
@@ -142,21 +162,117 @@
             );
         }
 
-        // 舊日記只能在驗證規則時使用
+
+        /* ---------- 舊日記使用條件 ---------- */
+
+        if (effect.type === "rule-discussion-support") {
+            if (context.action !== "verify") {
+                return E.result(
+                    false,
+                    "舊日記只能在驗證規則時使用。"
+                );
+            }
+
+            if (!context.ruleId) {
+                return E.result(
+                    false,
+                    "請先指定要討論的規則卡。"
+                );
+            }
+
+            const rule = E.DATA.find(context.ruleId);
+
+            if (!rule || rule.category !== "規則卡") {
+                return E.result(
+                    false,
+                    "指定的規則卡不存在。"
+                );
+            }
+        }
+
+
+        /* ---------- 銅製鑰匙使用條件 ---------- */
+
         if (
-            effect.type === "rule-discussion-support" &&
-            context.action !== "verify"
+            effect.type === "escape-key" &&
+            state.exitToken === true
         ) {
             return E.result(
                 false,
-                "舊日記只能在驗證規則時使用。"
+                "銅製鑰匙已經啟用，出口通行條件已解鎖。"
             );
         }
 
-        // 建立操作前快照
-        E.snapshot();
+
+        /* ---------- 確認效果類型 ---------- */
+
+        const supportedEffects = [
+            "sanity-protection",
+            "rule-discussion-support",
+            "sanity",
+            "escape-key",
+            "exploration-protection",
+            "extra-rule-discussion"
+        ];
+
+        if (!supportedEffects.includes(effect.type)) {
+            return E.result(
+                false,
+                "不支援的道具效果。"
+            );
+        }
+
+
+        /* ---------- 檢查精神值效果 ---------- */
+
+        if (
+            effect.type === "sanity" &&
+            (
+                typeof effect.value !== "number" ||
+                !Number.isFinite(effect.value) ||
+                effect.value <= 0
+            )
+        ) {
+            return E.result(
+                false,
+                "道具精神值效果設定不正確。"
+            );
+        }
+
+
+        /* ---------- 檢查額外討論時間 ---------- */
+
+        if (
+            effect.type === "extra-rule-discussion" &&
+            (
+                typeof effect.extraMinutes !== "number" ||
+                !Number.isFinite(effect.extraMinutes) ||
+                effect.extraMinutes <= 0
+            )
+        ) {
+            return E.result(
+                false,
+                "額外討論時間設定不正確。"
+            );
+        }
+
+
+        /* ---------- 建立操作前快照 ---------- */
+
+        const snapshotResult = E.snapshot();
+
+        if (snapshotResult === false) {
+            return E.result(
+                false,
+                "無法建立操作紀錄，請稍後再試。"
+            );
+        }
 
         let message = "";
+        let actionDetails = {};
+
+
+        /* ---------- 執行道具效果 ---------- */
 
         switch (effect.type) {
 
@@ -177,20 +293,17 @@
                 break;
             }
 
+
             // 舊日記：提供規則討論輔助
             case "rule-discussion-support": {
-                if (!context.ruleId) {
-                    return E.result(
-                        false,
-                        "請先指定要討論的規則卡。"
-                    );
-                }
-
                 message =
                     `${player.name} 使用舊日記，提供規則 ${context.ruleId} 的額外討論線索。`;
 
+                actionDetails.ruleId = context.ruleId;
+
                 break;
             }
+
 
             // 安神香包：恢復精神值
             case "sanity": {
@@ -204,18 +317,21 @@
                 }
 
                 message = sanityResult.message;
+
                 break;
             }
+
 
             // 銅製鑰匙：取得出口信物
             case "escape-key": {
                 state.exitToken = true;
 
                 message =
-                    `${player.name} 持有銅製鑰匙，已取得開啟村口大門的必要道具。`;
+                    `${player.name} 使用銅製鑰匙，已取得開啟村口大門的必要道具。`;
 
                 break;
             }
+
 
             // 紅線：保護山徑探索
             case "exploration-protection": {
@@ -235,10 +351,13 @@
                 break;
             }
 
-            // 舊式懷錶：立即觸發額外討論
+
+            // 舊式懷錶：額外規則討論
             case "extra-rule-discussion": {
                 message =
                     `全隊使用舊式懷錶，立即進行一次額外規則討論，時間為 ${effect.extraMinutes} 分鐘。`;
+
+                actionDetails.extraMinutes = effect.extraMinutes;
 
                 break;
             }
@@ -250,7 +369,9 @@
                 );
         }
 
-        // 除銅製鑰匙外，其餘道具使用後消耗
+
+        /* ---------- 消耗道具 ---------- */
+
         if (effect.consume) {
             player.items.splice(itemIndex, 1);
 
@@ -261,21 +382,33 @@
             state.usedItems.push(itemId);
         }
 
-        // 記錄使用道具
+
+        /* ---------- 記錄使用道具 ---------- */
+
         player.actions.push({
             round: state.currentRound,
             action: "使用道具",
             cardId: itemId,
-            effect: effect.type
+            effect: effect.type,
+            ...actionDetails
         });
+
+
+        /* ---------- 儲存遊戲資料 ---------- */
 
         E.saveState();
         E.addLog(message);
 
-        return E.result(true, message, {
-            player,
-            item,
-            effect: effect.type
-        });
+        return E.result(
+            true,
+            message,
+            {
+                player,
+                item,
+                effect: effect.type,
+                ...actionDetails
+            }
+        );
     };
+
 })();
