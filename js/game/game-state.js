@@ -34,6 +34,9 @@ window.NIGHTROAD_STATE = (() => {
             actions: [],
 
             location: null,
+            // 上一回合結束時的位置，供 EVENT-06 等事件判定
+            previousRoundLocation: null,
+            previousRoundLocationRound: null,
 
             specialAbility: {
                 used: false
@@ -71,7 +74,14 @@ window.NIGHTROAD_STATE = (() => {
         if (player.location === undefined) {
             player.location = null;
         }
+        // 舊存檔相容：補上上一回合位置紀錄
+        if (player.previousRoundLocation === undefined) {
+            player.previousRoundLocation = null;
+        }
 
+        if (player.previousRoundLocationRound === undefined) {
+            player.previousRoundLocationRound = null;
+        }
         if (player.escaped === undefined) {
             player.escaped = false;
         }
@@ -114,7 +124,14 @@ window.NIGHTROAD_STATE = (() => {
                 data[field] = [];
             }
         });
-
+        // 記錄每張線索卡實際取得的地點
+        if (
+            !data.clueAcquisitionLocations ||
+            typeof data.clueAcquisitionLocations !== "object" ||
+            Array.isArray(data.clueAcquisitionLocations)
+        ) {
+            data.clueAcquisitionLocations = {};
+        }
         // 補齊一般欄位
         if (data.exitToken === undefined) {
             data.exitToken = false;
@@ -270,6 +287,10 @@ window.NIGHTROAD_STATE = (() => {
 
             usedEvents: [],
             usedClues: [],
+
+            // 記錄每張線索卡實際取得的地點
+            clueAcquisitionLocations: {},
+            
             usedItems: [],
             eventEffectsResolved: [],
 

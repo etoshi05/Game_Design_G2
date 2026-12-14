@@ -415,20 +415,6 @@
                 return;
             }
 
-            const result = P.EFFECTS.applyEventSanityLoss(
-                currentPlayer.id,
-                1,
-                "EVENT-01",
-                "三次敲門：調查開門"
-            );
-
-            if (!result || !result.success) {
-                P.showInlineMessage(
-                    result?.message || "事件效果執行失敗。"
-                );
-
-                return;
-            }
 
             P.pendingAction = {
                 type: "event01-investigate",

@@ -181,6 +181,14 @@
                 P.makeElement("h3", "", player.name),
                 P.makeElement("div", "player-role", player.role)
             );
+            // 顯示上一回合結束時的位置
+            const previousLocation = player.previousRoundLocation || "尚無紀錄";
+
+            const locationBadge = P.makeElement(
+                "div",
+                "player-location-badge",
+                `上一回合：${previousLocation}`
+            );
 
             const statusText =
                 gameData.currentPhase !== "action"
@@ -199,6 +207,7 @@
 
             top.append(
                 identity,
+                locationBadge,
                 status,
                 P.makeElement(
                     "span",

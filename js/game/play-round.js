@@ -318,6 +318,12 @@
             return;
         }
 
+        // 先記錄上一回合結束時，每位玩家的最後位置
+        P.gameData.players.forEach(player => {
+            player.previousRoundLocation = player.location || null;
+            player.previousRoundLocationRound = P.gameData.currentRound;
+        });
+
         // 進入下一回合，但先保留結算階段
         P.gameData.currentRound++;
         P.gameData.currentPhase = "settlement";

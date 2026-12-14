@@ -18,6 +18,46 @@
         console.error("NIGHTROAD_PLAY 尚未載入。");
         return;
     }
+    /* ==========================================
+    EVENT-08｜午夜鐘聲判斷
+    ========================================== */
+
+    function getCurrentEventId() {
+        return typeof P.gameData?.currentEvent === "string"
+            ? P.gameData.currentEvent
+            : P.gameData?.currentEvent?.id;
+    }
+
+    function isRule06Verified() {
+        const rules = P.gameData?.hiddenRules;
+
+        if (!Array.isArray(rules)) {
+            return false;
+        }
+
+        const rule06 = rules.find(rule => rule.id === "RULE-06");
+
+        return rule06?.verified === true;
+    }
+    /* ==========================================
+    EVENT-06｜遠方微弱燈火
+    ========================================== */
+
+    function isEvent06() {
+        return getCurrentEventId() === "EVENT-06";
+    }
+
+    function isEvent06BonusEligible(player) {
+        if (!player || !P.gameData || !isEvent06()) {
+            return false;
+        }
+
+        return (
+            player.previousRoundLocation === "山徑" &&
+            player.previousRoundLocationRound ===
+                P.gameData.currentRound - 1
+        );
+    }
 
     /* ==========================================
     MIND-03｜確認地點是否有隊友
@@ -87,6 +127,15 @@
                 "舊檔案室",
                 "中央營地"
             ];
+        // EVENT-08：RULE-06 尚未驗證時，不能探索村口
+        if (
+            getCurrentEventId() === "EVENT-08" &&
+            !isRule06Verified()
+        ) {
+            availablePlaces = availablePlaces.filter(
+                place => place !== "村口"
+            );
+        }
 
         // MIND-03：只能探索有隊友所在的地點
         if (
@@ -172,6 +221,74 @@
         cardSelect.className = "setup-field-select";
 
 
+        /* ---------- EVENT-06 額外線索卡 ---------- */
+
+        const event06BonusLabel = P.makeElement(
+            "label",
+            "",
+            "EVENT-06｜額外抽取的線索卡"
+        );
+
+        const event06BonusSelect = P.makeElement("select");
+        event06BonusSelect.className = "setup-field-select";
+
+        event06BonusLabel.hidden = true;
+        event06BonusSelect.hidden = true;
+
+
+        function refreshEvent06BonusCards() {
+            event06BonusSelect.innerHTML = "";
+
+            const placeholder = P.makeElement(
+                "option",
+                "",
+                "請選擇額外抽到的線索卡"
+            );
+
+            placeholder.value = "";
+            event06BonusSelect.appendChild(placeholder);
+
+            if (!isEvent06BonusEligible(player)) {
+                event06BonusLabel.hidden = true;
+                event06BonusSelect.hidden = true;
+                return;
+            }
+
+            event06BonusLabel.hidden = false;
+            event06BonusSelect.hidden = false;
+
+            // 不限制原始放置地點，只檢查是否尚未被取得
+            const availableClues =
+                P.SELECTOR.getAvailableCards("線索卡");
+
+            availableClues.forEach(card => {
+                // 避免與一般探索取得的卡牌重複
+                if (card.id === cardSelect.value) return;
+
+                const option = P.makeElement(
+                    "option",
+                    "",
+                    `${card.id}｜${card.name}`
+                );
+
+                option.value = card.id;
+                event06BonusSelect.appendChild(option);
+            });
+
+            if (event06BonusSelect.options.length === 1) {
+                event06BonusSelect.innerHTML = "";
+
+                const emptyOption = P.makeElement(
+                    "option",
+                    "",
+                    "目前沒有可供額外抽取的其他線索卡"
+                );
+
+                emptyOption.value = "";
+                event06BonusSelect.appendChild(emptyOption);
+            }
+        }
+
         /* ---------- 角色能力 ---------- */
 
         const abilityArea = P.makeElement(
@@ -179,7 +296,7 @@
             "ability-area"
         );
 
-        if (isEvent01Investigation) {
+        if (isEvent01Investigation || isEvent06()) {
             abilityArea.hidden = true;
         }
 
@@ -217,6 +334,7 @@
         // 引路人｜尋找方向
         if (
             !isEvent01Investigation &&
+            !isEvent06() &&
             !ability.used &&
             player.role === "引路人"
         ) {
@@ -235,6 +353,7 @@
         // 探路者｜深入搜尋
         if (
             !isEvent01Investigation &&
+            !isEvent06() &&
             !ability.used &&
             player.role === "探路者"
         ) {
@@ -398,22 +517,22 @@
             const category = categorySelect.value;
 
             P.SELECTOR.renderSelect(
-                cardSelect,
-                category
-            );
+            cardSelect,
+            category
+        );
 
-            const usedList = category === "線索卡"
-                ? P.gameData.usedClues
-                : P.gameData.usedItems;
+        // 一般探索維持原本選卡方式
+        const usedList = category === "線索卡"
+            ? P.gameData.usedClues
+            : P.gameData.usedItems;
 
-            // 已經被取得的卡牌不能再次選擇
-            Array.from(cardSelect.options).forEach(option => {
-                if (usedList.includes(option.value)) {
-                    option.remove();
-                }
-            });
+        Array.from(cardSelect.options).forEach(option => {
+            if (usedList.includes(option.value)) {
+                option.remove();
+            }
+        });
 
-            confirmButton.disabled = true;
+        confirmButton.disabled = true;
         }
 
 
@@ -428,7 +547,12 @@
 
             detail.innerHTML = "";
 
-            confirmButton.disabled = !card;
+            confirmButton.disabled =
+                !card ||
+                (
+                    isEvent06BonusEligible(player) &&
+                    !event06BonusSelect.value
+                );
 
             if (card) {
                 P.SELECTOR.renderCardDetail(
@@ -445,8 +569,10 @@
             P.currentExplorationLocation = placeSelect.value;
 
             refreshCategoryOptions();
-
             refreshCards();
+
+            refreshEvent06BonusCards();
+            showSelectedCard();
         });
 
 
@@ -461,21 +587,45 @@
                     categorySelect.value
                 );
             }
+
+            refreshEvent06BonusCards();
+            showSelectedCard();
         });
 
 
         /* ---------- 卡牌編號變更 ---------- */
 
-        cardSelect.addEventListener(
+        cardSelect.addEventListener("change", () => {
+            refreshEvent06BonusCards();
+            showSelectedCard();
+        });
+
+        function refreshEvent06ConfirmButton() {
+            const card = P.SELECTOR.getCard(cardSelect.value);
+
+            confirmButton.disabled =
+                !card ||
+                (
+                    isEvent06BonusEligible(player) &&
+                    !event06BonusSelect.value
+                );
+        }
+
+        event06BonusSelect.addEventListener(
             "change",
-            showSelectedCard
+            refreshEvent06ConfirmButton
         );
+
+
 
 
         // 初始化卡牌列表
         refreshCards();
+        refreshEvent06BonusCards();
 
         P.currentExplorationLocation = placeSelect.value;
+
+        showSelectedCard();
 
 
         /* ==========================================
@@ -506,7 +656,12 @@
                         extraCardSelect.value
                     ),
 
-                    guideChoice: guideChoice.value
+                    guideChoice: guideChoice.value,
+
+                    event06BonusCard: P.SELECTOR.getCard(
+                        event06BonusSelect.value
+                    )
+
                 }
             );
         });
@@ -520,8 +675,9 @@
             placeLabel,
             placeSelect,
             categoryLabel,
-            categorySelect,
             cardSelect,
+            event06BonusLabel,
+            event06BonusSelect,
             abilityArea,
             detail,
             confirmButton,
@@ -549,6 +705,9 @@
         const abilityMode = options.abilityMode || "none";
 
         const extraCard = options.extraCard || null;
+
+        const event06BonusCard =
+            options.event06BonusCard || null;
 
         const guideChoice = options.guideChoice || "first";
 
@@ -668,8 +827,55 @@
 
             return;
         }
+        /* ==========================================
+        EVENT-06｜遠方微弱燈火
+        ========================================== */
+
+        if (isEvent06()) {
+            const eligible = isEvent06BonusEligible(player);
+
+            if (eligible && !event06BonusCard) {
+                P.showInlineMessage(
+                    "這名玩家符合 EVENT-06 額外抽卡資格，請登記額外抽到的線索卡。"
+                );
+                return;
+            }
 
 
+            if (!eligible && event06BonusCard) {
+                P.showInlineMessage(
+                    "這名玩家不符合 EVENT-06 額外抽卡資格。"
+                );
+                return;
+            }
+
+            if (
+                event06BonusCard &&
+                event06BonusCard.category !== "線索卡"
+            ) {
+                P.showInlineMessage(
+                    "EVENT-06 額外取得的卡牌必須是線索卡。"
+                );
+                return;
+            }
+
+        }
+        /* ==========================================
+        EVENT-08｜午夜鐘聲
+        ========================================== */
+
+        if (
+            getCurrentEventId() === "EVENT-08" &&
+            place === "村口" &&
+            !isRule06Verified()
+        ) {
+            P.showInlineMessage(
+                "目前發生「午夜鐘聲」事件，RULE-06 尚未驗證，本回合不能探索村口。"
+            );
+
+            return;
+        }
+        
         /* ==========================================
            EVENT-04｜重複路口
         ========================================== */
@@ -831,6 +1037,10 @@
             cardsToCheck.push(extraCard);
         }
 
+        if (event06BonusCard) {
+            cardsToCheck.push(event06BonusCard);
+        }
+
         const uniqueIds = new Set();
 
         for (const candidate of cardsToCheck) {
@@ -869,9 +1079,10 @@
 
 
         /* ==========================================
-           決定實際取得的卡牌
+        決定實際取得的卡牌
         ========================================== */
 
+        // 一般探索：取得第一張卡
         let acquiredCards = [card];
 
         if (abilityMode === "guide") {
@@ -890,6 +1101,13 @@
                 extraCard
             ];
         }
+
+        // EVENT-06：符合資格時，再額外取得一張線索卡
+        if (event06BonusCard) {
+            acquiredCards.push(event06BonusCard);
+        }
+
+
 
 
         /* ==========================================
@@ -952,15 +1170,15 @@
         const effectMessages = [];
 
         for (const acquiredCard of acquiredCards) {
+            // 所有取得的卡牌都記錄在本次探索地點
+            const actualCardLocation = place;
+
             const effectResult = P.EFFECTS.apply(
                 acquiredCard.id,
                 player.id,
                 {
-                    location: place,
-
+                    location: actualCardLocation,
                     round: P.gameData.currentRound,
-
-                    // 不讓每張卡各自建立快照
                     skipSnapshot: true
                 }
             );
@@ -1008,14 +1226,33 @@
         }
 
         /* ==========================================
-           每次成功探索固定消耗 1 點精神值
-           EVENT-01 調查也包含在內
+        精神值扣除
+        一般探索：固定扣除 1 點
+        EVENT-01：總共扣除 1 點，可使用守護者能力
         ========================================== */
 
-        const explorationSanityResult = P.EFFECTS.changeSanity(
-            player.id,
-            -1
-        );
+        let explorationSanityResult;
+
+        if (isEvent01Investigation) {
+            // EVENT-01：開門調查成功後，總共只扣 1 點
+            explorationSanityResult =
+                P.EFFECTS.applyEventSanityLoss(
+                    player.id,
+                    1,
+                    "EVENT-01",
+                    "三次敲門：調查開門",
+                    {
+                        skipSnapshot: true
+                    }
+                );
+        } else {
+            // 一般探索：固定扣除 1 點
+            explorationSanityResult =
+                P.EFFECTS.changeSanity(
+                    player.id,
+                    -1
+                );
+        }
 
         if (
             !explorationSanityResult ||
@@ -1063,8 +1300,16 @@
             if (!usedList.includes(acquiredCard.id)) {
                 usedList.push(acquiredCard.id);
             }
-        });
 
+            // 記錄線索卡實際取得的地點
+            if (acquiredCard.category === "線索卡") {
+                if (!P.gameData.clueAcquisitionLocations) {
+                    P.gameData.clueAcquisitionLocations = {};
+                }
+
+                P.gameData.clueAcquisitionLocations[acquiredCard.id] = place;
+            }
+        });
 
         /* ==========================================
            使用角色能力
@@ -1180,9 +1425,18 @@
         ========================================== */
 
         acquiredCards.forEach(acquiredCard => {
-            P.addLog(
-                `${currentPlayer.name} 在${place}取得${acquiredCard.name}。`
-            );
+            const isBonusCard =
+                acquiredCard.id === event06BonusCard?.id;
+
+            if (isBonusCard) {
+                P.addLog(
+                    `${currentPlayer.name} 觸發 EVENT-06 額外抽卡，在${place}取得線索卡：${acquiredCard.name}。`
+                );
+            } else {
+                P.addLog(
+                    `${currentPlayer.name} 在${place}取得${acquiredCard.name}。`
+                );
+            }
         });
 
 

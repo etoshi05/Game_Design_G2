@@ -158,3 +158,22 @@
     line-height: 1.8;
     white-space: pre-line;
 }
+
+.player-location-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 10px;
+    margin-left: auto;
+    margin-right: 12px;
+    border-radius: 6px;
+    background: rgba(180, 150, 110, 0.15);
+    border: 1px solid rgba(180, 150, 110, 0.4);
+    color: #d8c09b;
+    font-size: 12px;
+    white-space: nowrap;
+}
+/* 強制隱藏 JavaScript 設定 hidden 的元素 */
+[hidden] {
+    display: none !important;
+}
