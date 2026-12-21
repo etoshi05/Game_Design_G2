@@ -133,6 +133,11 @@
             return;
         }
 
+        if (P.gameData.eventResolution?.status === "waiting") {
+            P.showInlineMessage("請先完成目前事件卡的待處理選擇。");
+            return;
+        }
+
 
         const currentIndex = P.PHASES.findIndex(
             item => item.id === P.gameData.currentPhase
@@ -264,6 +269,11 @@
             P.showInlineMessage(
                 "請先完成目前玩家的心理干擾抽卡及效果處理。"
             );
+            return;
+        }
+
+        if (P.gameData.eventResolution?.status === "waiting") {
+            P.showInlineMessage("請先完成目前事件卡的待處理選擇。");
             return;
         }
 
@@ -628,6 +638,13 @@
                 }
             }
         }
+
+        if (
+            typeof P.restoreEventResolution === "function" &&
+            !P.isGameEnded()
+        ) {
+            P.restoreEventResolution();
+        }
     };
 
 
@@ -656,6 +673,16 @@
             "click",
             P.previousRound
         );
+
+        el.undoLastAction.addEventListener("click", () => {
+            if (el.undoLastAction.disabled) return;
+
+            if (!window.confirm(
+                "確定要復原上一個操作？復原後將恢復該操作前的遊戲狀態。"
+            )) return;
+
+            P.undoLastAction();
+        });
     };
 
 })();

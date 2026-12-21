@@ -85,6 +85,99 @@
         return false;
     };
 
+    /* ---------- 事件卡可呼叫的多人心理干擾入口 ---------- */
+
+    P.startEventMentalChecks = function (eventId, message = "請依序登記心理干擾卡。") {
+        const session = P.EFFECTS.getEventResolution();
+        if (
+            !P.gameData || !session || session.eventId !== eventId ||
+            session.round !== P.gameData.currentRound
+        ) {
+            return false;
+        }
+
+        if (session.status === "waiting" && session.queueKind === "mental-card") {
+            const player = P.STATE.getPlayer(
+                session.pendingPlayerIds[session.currentPlayerIndex]
+            );
+            if (player) P.renderMentalPicker(player);
+            return true;
+        }
+        if (session.status === "waiting") return false;
+
+        const resolvedKeys = P.gameData.eventEffectsResolved || [];
+        const triggerKey = `${eventId}-ROUND-${session.round}-TRIGGER-mental`;
+        if (
+            session.completedTriggers?.includes("mental") ||
+            resolvedKeys.includes(triggerKey)
+        ) {
+            return true;
+        }
+        const eligiblePlayers = P.gameData.players.filter(player =>
+            Number(player.sanity) <= 2 &&
+            !resolvedKeys.includes(
+                `${eventId}-ROUND-${session.round}-TRIGGER-mental-PLAYER-${player.id}`
+            )
+        );
+
+        if (eligiblePlayers.length === 0) {
+            const completed = P.EFFECTS.completeEventTrigger("mental", {
+                deferSave: true,
+                message
+            });
+            if (!completed.success || !P.save()) {
+                P.gameData = P.STATE.get();
+                return false;
+            }
+            P.gameData = P.STATE.get();
+            return true;
+        }
+
+        const queued = P.EFFECTS.beginEventPlayerQueue({
+            eventId,
+            trigger: "mental",
+            playerIds: eligiblePlayers.map(player => player.id),
+            prompt: message,
+            queueKind: "mental-card",
+            deferSave: true
+        });
+        if (!queued.success) return false;
+
+        P.queueLog(`${eventId}：${message}`);
+        if (!P.save()) {
+            P.gameData = P.STATE.get();
+            return false;
+        }
+        P.gameData = P.STATE.get();
+        P.renderMentalPicker(
+            P.STATE.getPlayer(eligiblePlayers[0].id)
+        );
+        return true;
+    };
+
+    P.advanceEventMentalQueue = function (playerId, message = null) {
+        const session = P.EFFECTS.getEventResolution();
+        if (!session || session.queueKind !== "mental-card") return false;
+
+        const completed = P.EFFECTS.completeEventPlayer(playerId, {
+            deferSave: true
+        });
+        if (!completed.success) return false;
+        if (message) P.queueLog(message);
+        if (!P.save()) {
+            P.gameData = P.STATE.get();
+            return false;
+        }
+
+        P.gameData = P.STATE.get();
+        if (!completed.allComplete) {
+            P.renderMentalPicker(
+                P.STATE.getPlayer(completed.nextPlayerId)
+            );
+        }
+        return true;
+    };
+
         /* ==========================================
        新回合心理干擾檢查
 
@@ -405,6 +498,13 @@
             return;
         }
 
+        const eventSession = P.EFFECTS.getEventResolution();
+        const eventMentalQueue = Boolean(
+            eventSession?.status === "waiting" &&
+            eventSession.queueKind === "mental-card" &&
+            Number(eventSession.pendingPlayerIds[eventSession.currentPlayerIndex]) === Number(playerId)
+        );
+
         if (
             P.gameData.usedMentalCards.includes(
                 card.id
@@ -418,6 +518,7 @@
         }
 
         if (
+            !eventMentalQueue &&
             player.mentalDrawnRound !==
             P.gameData.currentRound
         ) {
@@ -485,6 +586,10 @@
             "reveal-clue-and-lose-sanity"
         ) {
             P.gameData.pendingMentalCardId = card.id;
+            P.gameData.pendingMentalPlayerId = playerId;
+            P.gameData.pendingMentalReason = eventMentalQueue
+                ? `事件 ${eventSession.eventId} 心理干擾`
+                : P.gameData.pendingMentalReason;
             // 先同步並儲存已選擇的心理干擾卡
             P.gameData = P.STATE.get();
 
@@ -513,8 +618,21 @@
            儲存心理干擾結果
         ========================================== */
 
-        P.gameData.pendingMentalPlayerId = null;
-        P.gameData.pendingMentalReason = null;
+        if (eventMentalQueue) {
+            const completed = P.EFFECTS.completeEventPlayer(playerId, {
+                deferSave: true,
+                eventComplete: true
+            });
+            if (!completed.success) {
+                P.STATE.set(stateBeforeMental);
+                P.gameData = P.STATE.get();
+                P.showInlineMessage(completed.message);
+                return;
+            }
+        } else {
+            P.gameData.pendingMentalPlayerId = null;
+            P.gameData.pendingMentalReason = null;
+        }
 
         P.gameData = P.STATE.get();
 
@@ -550,8 +668,21 @@
 
         P.renderAll();
 
-        // 完成目前玩家後，處理下一位玩家
-        P.advanceMentalDrawQueue();
+        // 事件卡與新回合使用同一張卡效果，只分開推進各自的玩家隊列。
+        if (eventMentalQueue) {
+            const updatedSession = P.EFFECTS.getEventResolution();
+            if (updatedSession.status === "waiting") {
+                P.renderMentalPicker(
+                    P.STATE.getPlayer(
+                        updatedSession.pendingPlayerIds[updatedSession.currentPlayerIndex]
+                    )
+                );
+            } else {
+                P.renderEventResolution?.();
+            }
+        } else {
+            P.advanceMentalDrawQueue();
+        }
     };
 
 
@@ -706,6 +837,13 @@
                 JSON.stringify(P.STATE.get())
             );
 
+            const eventSession = P.EFFECTS.getEventResolution();
+            const eventMentalQueue = Boolean(
+                eventSession?.status === "waiting" &&
+                eventSession.queueKind === "mental-card" &&
+                Number(eventSession.pendingPlayerIds[eventSession.currentPlayerIndex]) === Number(player.id)
+            );
+
 
             /* ---------- 公開線索 ---------- */
 
@@ -751,9 +889,23 @@
 
             /* ---------- 清除待處理心理干擾 ---------- */
 
-            P.gameData.pendingMentalPlayerId = null;
-            P.gameData.pendingMentalReason = null;
-            P.gameData.pendingMentalCardId = null;
+            let eventQueueResult = null;
+            if (eventMentalQueue) {
+                eventQueueResult = P.EFFECTS.completeEventPlayer(player.id, {
+                    deferSave: true,
+                    eventComplete: true
+                });
+                if (!eventQueueResult.success) {
+                    P.STATE.set(stateBeforeReveal);
+                    P.gameData = P.STATE.get();
+                    P.showInlineMessage(eventQueueResult.message);
+                    return;
+                }
+            } else {
+                P.gameData.pendingMentalPlayerId = null;
+                P.gameData.pendingMentalReason = null;
+                P.gameData.pendingMentalCardId = null;
+            }
 
             P.gameData = P.STATE.get();
 
@@ -789,8 +941,21 @@
                 `已公開線索：${clue.name}\n\n精神值減少 1 點，目前為 ${currentPlayer.sanity}。`
             );
 
-            // MIND-06 完成後，繼續處理下一位玩家
-            P.advanceMentalDrawQueue();
+            // 事件隊列與新回合隊列共用卡牌效果，但各自推進玩家。
+            if (eventMentalQueue) {
+                const updatedSession = P.EFFECTS.getEventResolution();
+                if (updatedSession.status === "waiting") {
+                    P.renderMentalPicker(
+                        P.STATE.getPlayer(
+                            updatedSession.pendingPlayerIds[updatedSession.currentPlayerIndex]
+                        )
+                    );
+                } else {
+                    P.renderEventResolution?.();
+                }
+            } else {
+                P.advanceMentalDrawQueue();
+            }
         });
 
 

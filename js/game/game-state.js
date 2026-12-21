@@ -177,6 +177,16 @@ window.NIGHTROAD_STATE = (() => {
             data.endingRound = null;
         }
 
+        // 可中斷並於重新載入後恢復的事件派送工作階段。
+        if (
+            data.eventResolution === undefined ||
+            data.eventResolution === null ||
+            typeof data.eventResolution !== "object" ||
+            Array.isArray(data.eventResolution)
+        ) {
+            data.eventResolution = null;
+        }
+
         if (data.pendingCard === undefined) {
             data.pendingCard = null;
         }
@@ -362,6 +372,8 @@ window.NIGHTROAD_STATE = (() => {
             endedAt: null,
             endingRound: null,
 
+            eventResolution: null,
+
             currentEvent: null,
             pendingCard: null,
             phaseCompleted: false,
@@ -402,6 +414,8 @@ window.NIGHTROAD_STATE = (() => {
             return false;
         }
 
+        window.NIGHTROAD_HISTORY?.cancelPendingSnapshot?.();
+
         // 補齊舊資料或歷史紀錄缺少的欄位
         migrateGame(newState);
 
@@ -424,6 +438,7 @@ window.NIGHTROAD_STATE = (() => {
         }
 
         try {
+            window.NIGHTROAD_HISTORY?.prepareSnapshotForSave?.(state);
             const serialized = JSON.stringify(state);
 
             localStorage.setItem(

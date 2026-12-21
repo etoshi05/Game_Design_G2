@@ -147,6 +147,16 @@
                     `此道具只能在「${effect.triggerEvent}」事件時使用。`
                 );
             }
+
+            const currentEventId = typeof state.currentEvent === "string"
+                ? state.currentEvent
+                : state.currentEvent?.id;
+            if (itemId === "ITEM-05" && currentEventId === "EVENT-04") {
+                return E.result(
+                    false,
+                    "EVENT-04 的紅線必須在山徑探索確認時同批消耗，不能先單獨使用保護標記。"
+                );
+            }
         }
 
 

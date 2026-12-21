@@ -243,6 +243,8 @@
             <p id="eventDescription">
               開始回合後，系統將顯示本回合的事件內容。
             </p>
+            <div id="eventCardPicker"></div>
+            <div id="eventCardResult" class="selected-card-detail" hidden aria-live="polite"></div>
           </div>
 
           <div class="host-hint" id="hostHint">
@@ -413,6 +415,9 @@
 
       <!-- 重新開始 -->
       <div class="bottom-controls" id="bottomControls" hidden>
+        <button class="secondary-btn" id="undoLastAction" type="button" disabled>
+          復原上一步
+        </button>
         <button class="reset-btn" id="resetGame">
           重新開始遊戲
         </button>

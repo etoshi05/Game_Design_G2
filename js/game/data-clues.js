@@ -11,6 +11,15 @@
 
     const ASSET = "assets/cards";
 
+    // EVENT-09 正式分類對照：逃生卡為逃命必要線索；特殊線索為一般線索；
+    // 傳說線索為條件線索；規則證據不屬於 EVENT-09 的候選線索。
+    const EVENT09_TYPE_MAP = {
+        escape: "escape-required",
+        legend: "conditional",
+        special: "general",
+        "rule-evidence": "excluded"
+    };
+
     const clueDefinitions = [
         {
             id: "CLUE-01",
@@ -121,6 +130,8 @@
             description: "依照實體線索卡內容判定。",
 
             clueType: card.type,
+
+            event09Type: EVENT09_TYPE_MAP[card.type] || "excluded",
 
             relatedRules: card.relatedRules || [],
 

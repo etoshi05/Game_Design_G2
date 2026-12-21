@@ -76,6 +76,23 @@ Game_Design_G2/
 
 本專案希望將桌遊的故事背景與遊戲資訊結合網頁設計，讓玩家能透過網站快速了解遊戲世界觀、查閱卡牌及地圖，並輔助主持人進行遊戲。
 
+## 瀏覽器 smoke test
+
+專案使用靜態 HTML 與傳統 JavaScript `<script>`，可直接以 Playwright 開啟主持人頁面驗收。首次設定或更換環境時，在 VS Code 終端機執行：
+
+```powershell
+npm install
+npx playwright install chromium
+```
+
+執行基本瀏覽器測試：
+
+```powershell
+npm run test:browser
+```
+
+Playwright 會啟動專案內建的 Node 靜態伺服器，開啟 `play.html`，確認主持人操作台主要區塊存在，並檢查 Console 與未處理的 JavaScript 錯誤。伺服器會在測試結束後自動關閉。
+
 同時透過專案實作，學習 HTML、CSS 與 JavaScript 的整合應用，以及網頁互動設計與使用者介面規劃。
 
 專案資訊

@@ -14,6 +14,8 @@ window.NIGHTROAD_HISTORY = (() => {
 
     const MAX_HISTORY = 30;
     const MAX_LOGS = 150;
+    let pendingSnapshot = null;
+    let snapshotVersion = 0;
 
     /* ==========================================
        保存操作前的完整遊戲狀態
@@ -21,52 +23,43 @@ window.NIGHTROAD_HISTORY = (() => {
 
     function snapshot() {
         const state = window.NIGHTROAD_STATE.get();
-
-        if (!state) {
-            return false;
-        }
-
-        // 備份原本的歷史紀錄
-        const previousHistory = Array.isArray(state.history)
-            ? state.history.slice()
-            : [];
+        if (!state) return false;
 
         try {
-            // 複製完整狀態，避免後續修改影響快照
-            const snapshotData = JSON.parse(
-                JSON.stringify(state)
-            );
-
-            // 不保存 history，避免快照無限巢狀
+            const snapshotData = JSON.parse(JSON.stringify(state));
             delete snapshotData.history;
 
-            if (!Array.isArray(state.history)) {
-                state.history = [];
+            if (!pendingSnapshot) {
+                const version = ++snapshotVersion;
+                pendingSnapshot = { version, data: snapshotData };
+                Promise.resolve().then(() => {
+                    if (pendingSnapshot?.version === version) {
+                        pendingSnapshot = null;
+                    }
+                });
             }
-
-            state.history.push(snapshotData);
-
-            // 限制歷史紀錄數量
-            if (state.history.length > MAX_HISTORY) {
-                state.history.shift();
-            }
-
-            // 確認快照是否成功儲存
-            if (!window.NIGHTROAD_STATE.save()) {
-                state.history = previousHistory;
-
-                return false;
-            }
-
             return true;
-
         } catch (error) {
-            state.history = previousHistory;
-
-            console.error("保存遊戲快照失敗：", error);
-
+            console.error("無法建立遊戲歷史快照。", error);
             return false;
         }
+    }
+
+    function prepareSnapshotForSave(state) {
+        if (!pendingSnapshot || !state) return false;
+        const snapshotData = pendingSnapshot.data;
+        pendingSnapshot = null;
+
+        if (!Array.isArray(state.history)) state.history = [];
+        state.history.push(snapshotData);
+        if (state.history.length > MAX_HISTORY) state.history.shift();
+        return true;
+    }
+
+    function cancelPendingSnapshot() {
+        pendingSnapshot = null;
+        snapshotVersion++;
+        return true;
     }
 
     /* ==========================================
@@ -74,6 +67,7 @@ window.NIGHTROAD_HISTORY = (() => {
     ========================================== */
 
     function undo() {
+        cancelPendingSnapshot();
         const state = window.NIGHTROAD_STATE.get();
 
         if (!state) {
@@ -213,6 +207,7 @@ window.NIGHTROAD_HISTORY = (() => {
     ========================================== */
 
     function clear() {
+        cancelPendingSnapshot();
         const state = window.NIGHTROAD_STATE.get();
 
         if (!state) {
@@ -240,6 +235,8 @@ window.NIGHTROAD_HISTORY = (() => {
 
     return {
         snapshot,
+        prepareSnapshotForSave,
+        cancelPendingSnapshot,
         undo,
         log,
         clear

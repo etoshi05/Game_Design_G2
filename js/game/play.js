@@ -101,6 +101,8 @@ document.addEventListener("DOMContentLoaded", () => {
         [P, "initMentalData"],
         [P, "triggerMentalInterference"],
         [P, "renderMentalPicker"],
+        [P, "startEventMentalChecks"],
+        [P, "restoreEventResolution"],
 
         // 畫面更新
         [P, "renderAll"],

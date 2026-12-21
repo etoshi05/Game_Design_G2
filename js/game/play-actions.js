@@ -143,6 +143,7 @@
             P.isGameEnded() ||
             P.gameData?.currentPhase !== "action" ||
             P.getCurrentEventId() !== "EVENT-01" ||
+            P.gameData?.eventResolution?.eventId === "EVENT-01" ||
             player.location !== "老屋" ||
             P.playerHasActed(player)
         ) {
@@ -160,7 +161,7 @@
         const description = P.makeElement(
             "p",
             "",
-            "老屋外傳來三次敲門聲。你可以選擇調查開門，或是不開門。兩種選擇都會消耗本回合行動。"
+            "老屋外傳來三次敲門聲。開門調查會消耗本回合行動；不開門不會消耗行動。"
         );
 
         const buttons = P.makeElement(
@@ -483,17 +484,6 @@
                 return;
             }
 
-            if (!Array.isArray(latestPlayer.actions)) {
-                latestPlayer.actions = [];
-            }
-
-            latestPlayer.actions.push({
-                round: P.gameData.currentRound,
-                action: "事件行動",
-                eventId: "EVENT-01",
-                choice: "keepDoorClosed"
-            });
-
             const message =
                 `${latestPlayer.name} 選擇不開門，沒有受到精神值懲罰，也沒有取得卡牌。`;
             P.gameData = P.STATE.get();
@@ -504,12 +494,8 @@
                 return;
             }
 
-            P.el.actionResult.textContent =
-                `${message} 本回合行動已消耗。`;
-
+            P.el.actionResult.textContent = message;
             P.renderPlayers();
-
-            P.finishPlayerAction(latestPlayer);
 
             return;
         }

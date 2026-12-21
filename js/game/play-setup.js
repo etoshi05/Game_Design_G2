@@ -67,6 +67,7 @@
             previousPhase: $("previousPhase"),
             nextPhase: $("nextPhase"),
             previousRound: $("previousRound"),
+            undoLastAction: $("undoLastAction"),
 
             gameLog: $("gameLog")
         };

@@ -424,6 +424,25 @@
 
         if (!gameData) return;
 
+        if (el.undoLastAction) {
+            const hasHistory = Array.isArray(gameData.history) &&
+                gameData.history.length > 0;
+            const actionPending = Boolean(
+                P.pendingAction || gameData.pendingMentalPlayerId
+            );
+            const gameEnded = P.isGameEnded();
+
+            el.undoLastAction.disabled =
+                !hasHistory || actionPending || gameEnded;
+            el.undoLastAction.title = gameEnded
+                ? "遊戲結束後不能復原。"
+                : actionPending
+                    ? "請先完成目前的待處理操作。"
+                    : hasHistory
+                        ? "復原上一個已存檔的操作。"
+                        : "目前沒有可復原的操作。";
+        }
+
         const phase = P.PHASES.find(
             item => item.id === gameData.currentPhase
         );
@@ -661,9 +680,33 @@
                 player => !P.playerHasActed(player)
             );
 
-            if (firstUnacted !== -1) {
-                el.activePlayer.value = String(firstUnacted);
+            const savedEvent06PlayerId = gameData.eventResolution?.eventId === "EVENT-06"
+                ? gameData.eventResolution.choices?.event06SelectedPlayerId
+                : null;
+            const savedEvent06PlayerIndex = savedEvent06PlayerId == null
+                ? -1
+                : gameData.players.findIndex(player => Number(player.id) === Number(savedEvent06PlayerId));
 
+            if (savedEvent06PlayerId != null) {
+                if (savedEvent06PlayerIndex < 0) {
+                    el.activePlayer.value = "";
+                    el.activePlayer.disabled = true;
+                    P.showInlineMessage("EVENT-06 原先選擇的玩家已不存在，請主持人明確重新選擇。", "error");
+                } else {
+                    el.activePlayer.value = String(savedEvent06PlayerIndex);
+                    const savedPlayer = gameData.players[savedEvent06PlayerIndex];
+                    const savedChoice = gameData.eventResolution.choices?.[`EVENT-06:${savedPlayer.id}`];
+                    const savedCardStillEligible = !savedChoice?.cardId ||
+                        P.EFFECTS.getEvent06CandidateClues().some(card => card.id === savedChoice.cardId);
+                    if (savedPlayer.previousRoundLocation !== "山徑" || !savedCardStillEligible) {
+                        P.showInlineMessage("EVENT-06 原先選擇的玩家或線索卡已不符合條件；請主持人確認並重新選擇，不會自動替換。", "error");
+                    }
+                }
+            } else if (firstUnacted !== -1) {
+                el.activePlayer.value = String(firstUnacted);
+            }
+
+            if (el.activePlayer.value !== "" && gameData.players[Number(el.activePlayer.value)]) {
                 const currentPlayer = P.getActivePlayer();
 
                 P.renderEventActionOptions(currentPlayer);

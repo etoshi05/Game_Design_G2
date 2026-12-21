@@ -281,8 +281,33 @@
 
         P.gameData.currentPhase = "discussion";
 
-        P.queueLog(`第 ${P.gameData.currentRound} 回合抽取事件卡：${card.id}。`);
-        P.queueLog("事件卡確認完成，自動進入討論階段。");
+        const dispatchStart = P.EFFECTS.beginEventResolution(card);
+        if (!dispatchStart.success) {
+            P.STATE.set(stateBeforeEvent);
+            P.gameData = P.STATE.get();
+            P.showInlineMessage(dispatchStart.message);
+            return;
+        }
+
+        const dispatched = P.EFFECTS.dispatchEvent("onReveal", {
+            deferSave: true
+        });
+        if (!dispatched.success) {
+            P.STATE.set(stateBeforeEvent);
+            P.gameData = P.STATE.get();
+            P.showInlineMessage(dispatched.message);
+            return;
+        }
+
+        const eventLogsQueued =
+            P.queueLog(`第 ${P.gameData.currentRound} 回合抽取事件卡：${card.id}。`) &&
+            P.queueLog("事件卡確認完成，自動進入討論階段。");
+        if (!eventLogsQueued) {
+            P.STATE.set(stateBeforeEvent);
+            P.gameData = P.STATE.get();
+            P.showInlineMessage("事件操作紀錄建立失敗，已還原原本狀態。");
+            return;
+        }
 
 
         // 儲存遊戲
@@ -316,6 +341,228 @@
         P.renderAll();
 
         P.renderEventPicker();
+        P.renderEventResolution();
+    };
+
+    /* ---------- 可續接事件選擇 UI ---------- */
+
+    P.renderEventResolution = function () {
+        const session = P.EFFECTS.getEventResolution();
+        if (!session || !["waiting", "completed"].includes(session.status)) {
+            if (P.pendingAction?.type === "event-resolution") {
+                P.pendingAction = null;
+            }
+            return;
+        }
+
+        const container = P.$("eventCardResult");
+        if (!container) return;
+        const currentCard = P.DATA.find(session.eventId);
+        if (currentCard) {
+            if (P.el?.eventTitle) P.el.eventTitle.textContent = currentCard.name;
+            if (P.el?.eventDescription) P.el.eventDescription.textContent = currentCard.description;
+        }
+
+        if (session.status === "completed") {
+            P.pendingAction = null;
+            container.hidden = false;
+            container.innerHTML = "";
+            const panel = P.makeElement("div", "card-picker");
+            const card = P.DATA.find(session.eventId);
+            panel.append(
+                P.makeElement("h3", "", `${card?.name || session.eventId}｜事件結算完成`),
+                P.makeElement("p", "", session.resultSummary || "事件效果已完成。")
+            );
+            container.appendChild(panel);
+            return;
+        }
+
+        const playerId = session.pendingPlayerIds[
+            session.currentPlayerIndex
+        ];
+        const player = P.STATE.getPlayer(playerId);
+        if (!player) {
+            P.showInlineMessage("事件待處理玩家資料不存在，請檢查存檔。");
+            return;
+        }
+
+        if (session.queueKind === "mental-card") {
+            if (P.gameData.pendingMentalCardId) {
+                const card = P.getMentalCard(P.gameData.pendingMentalCardId);
+                if (card) P.renderMentalCluePicker(player, card);
+            } else {
+                P.renderMentalPicker(player);
+            }
+            return;
+        }
+
+        P.pendingAction = {
+            type: "event-resolution",
+            eventId: session.eventId,
+            playerId
+        };
+
+        container.hidden = false;
+        container.innerHTML = "";
+
+        const panel = P.makeElement("div", "card-picker");
+        panel.append(
+            P.makeElement("h3", "", `事件處理｜${player.name}`),
+            P.makeElement("p", "", session.prompt || "請完成目前事件選擇。")
+        );
+
+        if (session.eventId === "EVENT-02") {
+            panel.append(P.makeElement(
+                "p",
+                "",
+                `RULE-01 驗證狀態：已驗證｜請主持人依玩家實際行為判斷 ${player.name} 是否遵守。`
+            ));
+        }
+
+        if (session.eventId === "EVENT-01") {
+            const actionSelect = P.makeElement("select", "setup-field-select");
+            const actionPlaceholder = P.makeElement("option", "", "選擇開門或不開門");
+            actionPlaceholder.value = "";
+            actionSelect.appendChild(actionPlaceholder);
+            const noOption = P.makeElement("option", "", "不開門｜不扣精神、不消耗行動");
+            noOption.value = "none";
+            actionSelect.appendChild(noOption);
+            const openOption = P.makeElement("option", "", "開門調查｜指定老屋玩家並取得一張線索卡");
+            openOption.value = "open";
+            actionSelect.appendChild(openOption);
+
+            const playerSelect = P.makeElement("select", "setup-field-select");
+            const playerPlaceholder = P.makeElement("option", "", "選擇調查玩家");
+            playerPlaceholder.value = "";
+            playerSelect.appendChild(playerPlaceholder);
+            const cardSelect = P.makeElement("select", "setup-field-select");
+            const cardPlaceholder = P.makeElement("option", "", "選擇實際取得的線索卡");
+            cardPlaceholder.value = "";
+            cardSelect.appendChild(cardPlaceholder);
+            const summary = P.makeElement("p", "", "請選擇事件處理方式。");
+            const openOptions = session.choiceOptions
+                .map(option => typeof option === "object" ? option : { value: option })
+                .filter(option => String(option.value).startsWith("open:"));
+            const playerIds = [...new Set(openOptions.map(option => String(option.value).split(":")[1]))];
+            playerIds.forEach(id => {
+                const target = P.STATE.getPlayer(id);
+                if (!target) return;
+                const option = P.makeElement("option", "", target.name);
+                option.value = id;
+                playerSelect.appendChild(option);
+            });
+            const updateCards = () => {
+                cardSelect.innerHTML = "";
+                cardSelect.appendChild(cardPlaceholder.cloneNode(true));
+                const matches = openOptions.filter(option =>
+                    String(option.value).split(":")[1] === playerSelect.value
+                );
+                matches.forEach(choice => {
+                    const clueId = String(choice.value).split(":")[2];
+                    const clue = P.DATA.find(clueId);
+                    const option = P.makeElement("option", "", `${clueId}｜${clue?.name || "線索卡"}`);
+                    option.value = clueId;
+                    cardSelect.appendChild(option);
+                });
+                updateSummary();
+            };
+            const updateSummary = () => {
+                if (actionSelect.value === "none") {
+                    summary.textContent = "不開門：不取得卡牌、不扣精神值、不消耗本回合行動。";
+                } else if (actionSelect.value === "open" && playerSelect.value && cardSelect.value) {
+                    const target = P.STATE.getPlayer(playerSelect.value);
+                    const clue = P.DATA.find(cardSelect.value);
+                    summary.textContent = `開門調查：${target?.name || "指定玩家"} 取得 ${clue?.name || cardSelect.value}，精神值 -1，消耗本回合一次行動。`;
+                } else {
+                    summary.textContent = "開門調查需指定老屋玩家及一張尚未取得的線索卡。";
+                }
+            };
+            playerSelect.addEventListener("change", updateCards);
+            const confirm = P.makeElement("button", "primary-btn", "確認事件處理");
+            confirm.type = "button";
+            confirm.disabled = true;
+            actionSelect.addEventListener("change", () => {
+                const opening = actionSelect.value === "open";
+                playerSelect.hidden = !opening;
+                cardSelect.hidden = !opening;
+                confirm.disabled = opening
+                    ? !playerSelect.value || !cardSelect.value
+                    : actionSelect.value !== "none";
+                updateSummary();
+            });
+            [playerSelect, cardSelect].forEach(select => select.addEventListener("change", () => {
+                confirm.disabled = actionSelect.value === "open"
+                    ? !playerSelect.value || !cardSelect.value
+                    : actionSelect.value !== "none";
+                updateSummary();
+            }));
+            playerSelect.hidden = true;
+            cardSelect.hidden = true;
+            confirm.addEventListener("click", () => {
+                const choice = actionSelect.value === "none"
+                    ? "none"
+                    : `open:${playerSelect.value}:${cardSelect.value}`;
+                const result = P.EFFECTS.submitEventChoice(playerId, choice);
+                P.gameData = P.STATE.get();
+                if (!result.success) {
+                    P.showInlineMessage(result.message);
+                    return;
+                }
+                P.pendingAction = null;
+                P.renderAll();
+                P.renderEventResolution();
+            });
+            panel.append(actionSelect, playerSelect, cardSelect, summary, confirm);
+            container.appendChild(panel);
+            return;
+        }
+
+        const select = P.makeElement("select", "setup-field-select");
+        const placeholder = P.makeElement("option", "", "請選擇");
+        placeholder.value = "";
+        select.appendChild(placeholder);
+        session.choiceOptions.forEach(option => {
+            const value = typeof option === "object" ? option.value : option;
+            const label = typeof option === "object"
+                ? option.label || option.value
+                : option;
+            const element = P.makeElement("option", "", String(label));
+            element.value = String(value);
+            select.appendChild(element);
+        });
+
+        const confirm = P.makeElement("button", "primary-btn", "確認事件選擇");
+        confirm.type = "button";
+        confirm.disabled = session.choiceOptions.length === 0;
+        select.addEventListener("change", () => {
+            confirm.disabled = !select.value;
+        });
+        confirm.addEventListener("click", () => {
+            if (P.rejectEndedGameAction()) return;
+            const result = P.EFFECTS.submitEventChoice(playerId, select.value);
+            P.gameData = P.STATE.get();
+            if (!result.success) {
+                P.showInlineMessage(result.message);
+                return;
+            }
+            P.pendingAction = null;
+            P.renderAll();
+            P.renderEventResolution();
+        });
+
+        panel.append(select, confirm);
+        container.appendChild(panel);
+    };
+
+    P.restoreEventResolution = function () {
+        const result = P.EFFECTS.resumeEventResolution();
+        P.gameData = P.STATE.get();
+        if (!result.success) {
+            P.showInlineMessage(result.message);
+            return false;
+        }
+        P.renderEventResolution();
+        return true;
     };
 
 })();

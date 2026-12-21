@@ -52,11 +52,26 @@
             return false;
         }
 
-        return (
-            player.previousRoundLocation === "山徑" &&
-            player.previousRoundLocationRound ===
-                P.gameData.currentRound - 1
-        );
+        return player.previousRoundLocation === "山徑";
+    }
+
+    function isEvent09Eligible(player) {
+        return getCurrentEventId() === "EVENT-09" &&
+            ["老屋", "舊檔案室"].includes(player?.location);
+    }
+
+    function getEvent09AvailableClues() {
+        const available = P.SELECTOR.getAvailableCards("線索卡");
+        const escapeClues = available.filter(card => card.event09Type === "escape-required");
+        if (escapeClues.length) return { priority: "escape", cards: escapeClues };
+        return {
+            priority: "general",
+            cards: available.filter(card => card.event09Type === "general")
+        };
+    }
+
+    function getEvent06AvailableClues() {
+        return P.EFFECTS.getEvent06CandidateClues();
     }
 
     /* ==========================================
@@ -80,6 +95,7 @@
     P.renderExplorePicker = function (player) {
         const isEvent01Investigation =
             P.pendingAction?.type === "event01-investigate";
+        const isEvent09Investigation = isEvent09Eligible(player);
 
         const container = P.$("exploreCardPicker");
 
@@ -87,6 +103,34 @@
 
         container.hidden = false;
         container.innerHTML = "";
+
+        if (isEvent09Investigation && getEvent09AvailableClues().cards.length === 0) {
+            P.pendingAction = null;
+            P.showInlineMessage("EVENT-09 的逃命線索及一般線索都已取得，目前沒有可探索的卡牌。");
+            return;
+        }
+        if (isEvent06BonusEligible(player)) {
+            const pool = getEvent06AvailableClues();
+            if (!pool.length) {
+                P.pendingAction = null;
+                P.showInlineMessage("EVENT-06 符合資格的玩家可選擇處理，但目前沒有尚未取得的線索卡。", "error");
+                return;
+            }
+            const resolution = P.gameData?.eventResolution;
+            const selectedPlayerId = resolution?.choices?.event06SelectedPlayerId;
+            const selectedCardId = Number(selectedPlayerId) === Number(player.id)
+                ? resolution?.choices?.[`EVENT-06:${player.id}`]?.cardId
+                : null;
+            if (selectedCardId && !pool.some(card => card.id === selectedCardId)) {
+                P.showInlineMessage("EVENT-06 已保存的線索卡現在不符合候選條件（可能已取得或屬於規則證據）；請主持人明確重新選卡。", "error");
+                return;
+            }
+        }
+
+        if (isEvent06BonusEligible(player)) {
+            const currentChoice = P.gameData?.eventResolution?.choices?.[`EVENT-06:${player.id}`];
+            persistEvent06Selection(player, currentChoice?.place || player.location, currentChoice?.cardId || null);
+        }
 
         const wrapper = P.makeElement(
             "div",
@@ -104,6 +148,24 @@
             "",
             "請選擇探索地點，再從實體牌堆抽卡，最後選擇抽到的卡牌。"
         );
+        if (isEvent06BonusEligible(player)) {
+            const pool = getEvent06AvailableClues();
+            const eligibleNames = P.gameData.players
+                .filter(candidate => isEvent06BonusEligible(candidate))
+                .map(candidate => candidate.name)
+                .join("、");
+            guide.textContent = `EVENT-06｜上一個地點為山徑的玩家符合資格：${eligibleNames}。目前選擇：${player.name}。主持人可選擇一張尚未取得的線索卡；每次只能取得一張。剩餘 ${pool.length} 張。`;
+        } else if (isEvent09Investigation) {
+            const allAvailable = P.SELECTOR.getAvailableCards("線索卡");
+            const escapeCount = allAvailable.filter(card => card.event09Type === "escape-required").length;
+            const generalCount = allAvailable.filter(card => card.event09Type === "general").length;
+            const conditionalCount = allAvailable.filter(card => card.event09Type === "conditional").length;
+            const pool = getEvent09AvailableClues();
+            guide.textContent = `EVENT-09｜${player.name} 目前位於${player.location}。逃命必要線索 ${escapeCount} 張；一般線索 ${generalCount} 張；條件線索 ${conditionalCount} 張（不列入一般線索）。本次優先：${pool.priority}，只能取得一張。`;
+        } else if (getCurrentEventId() === "EVENT-04") {
+            const hasRedLine = player.items?.includes("ITEM-05") === true;
+            guide.textContent = `${player.name}｜目前位置：${player.location || "未設定"}｜紅線：${hasRedLine ? "持有 ITEM-05" : "未持有 ITEM-05"}。`;
+        }
 
 
         /* ---------- 探索地點 ---------- */
@@ -120,6 +182,8 @@
 
         let availablePlaces = isEvent01Investigation
             ? ["老屋"]
+            : isEvent09Investigation
+                ? [player.location]
             : [
                 "老屋",
                 "山徑",
@@ -167,6 +231,13 @@
 
             placeSelect.appendChild(option);
         });
+
+        if (getCurrentEventId() === "EVENT-04") {
+            const hasRedLine = player.items?.includes("ITEM-05") === true;
+            guide.textContent = placeSelect.value === "山徑"
+                ? `${player.name}｜目前位置：${player.location || "未設定"}｜紅線：${hasRedLine ? "持有 ITEM-05；確認探索時將同批消耗" : "未持有；不能在山徑探索，破碎路標不符合條件"}。`
+                : `${player.name}｜目前位置：${player.location || "未設定"}｜紅線：${hasRedLine ? "持有 ITEM-05" : "未持有 ITEM-05"}。其他地點探索不受 EVENT-04 限制。`;
+        }
 
 
         /* ---------- 卡牌類型 ---------- */
@@ -238,55 +309,9 @@
 
         function refreshEvent06BonusCards() {
             event06BonusSelect.innerHTML = "";
-
-            const placeholder = P.makeElement(
-                "option",
-                "",
-                "請選擇額外抽到的線索卡"
-            );
-
-            placeholder.value = "";
-            event06BonusSelect.appendChild(placeholder);
-
-            if (!isEvent06BonusEligible(player)) {
-                event06BonusLabel.hidden = true;
-                event06BonusSelect.hidden = true;
-                return;
-            }
-
-            event06BonusLabel.hidden = false;
-            event06BonusSelect.hidden = false;
-
-            // 不限制原始放置地點，只檢查是否尚未被取得
-            const availableClues =
-                P.SELECTOR.getAvailableCards("線索卡");
-
-            availableClues.forEach(card => {
-                // 避免與一般探索取得的卡牌重複
-                if (card.id === cardSelect.value) return;
-
-                const option = P.makeElement(
-                    "option",
-                    "",
-                    `${card.id}｜${card.name}`
-                );
-
-                option.value = card.id;
-                event06BonusSelect.appendChild(option);
-            });
-
-            if (event06BonusSelect.options.length === 1) {
-                event06BonusSelect.innerHTML = "";
-
-                const emptyOption = P.makeElement(
-                    "option",
-                    "",
-                    "目前沒有可供額外抽取的其他線索卡"
-                );
-
-                emptyOption.value = "";
-                event06BonusSelect.appendChild(emptyOption);
-            }
+            event06BonusLabel.hidden = true;
+            event06BonusSelect.hidden = true;
+            event06BonusSelect.value = "";
         }
 
         /* ---------- 角色能力 ---------- */
@@ -296,7 +321,7 @@
             "ability-area"
         );
 
-        if (isEvent01Investigation || isEvent06()) {
+        if (isEvent01Investigation || isEvent06BonusEligible(player) || isEvent09Investigation) {
             abilityArea.hidden = true;
         }
 
@@ -334,7 +359,7 @@
         // 引路人｜尋找方向
         if (
             !isEvent01Investigation &&
-            !isEvent06() &&
+            !isEvent06BonusEligible(player) &&
             !ability.used &&
             player.role === "引路人"
         ) {
@@ -353,7 +378,7 @@
         // 探路者｜深入搜尋
         if (
             !isEvent01Investigation &&
-            !isEvent06() &&
+            !isEvent06BonusEligible(player) &&
             !ability.used &&
             player.role === "探路者"
         ) {
@@ -532,6 +557,23 @@
             }
         });
 
+        if (isEvent09Investigation) {
+            const allowedIds = new Set(
+                getEvent09AvailableClues().cards.map(candidate => candidate.id)
+            );
+            Array.from(cardSelect.options).forEach(option => {
+                if (option.value && !allowedIds.has(option.value)) option.remove();
+            });
+        }
+        if (isEvent06BonusEligible(player)) {
+            const allowedIds = new Set(
+                getEvent06AvailableClues().map(candidate => candidate.id)
+            );
+            Array.from(cardSelect.options).forEach(option => {
+                if (option.value && !allowedIds.has(option.value)) option.remove();
+            });
+        }
+
         confirmButton.disabled = true;
         }
 
@@ -548,11 +590,7 @@
             detail.innerHTML = "";
 
             confirmButton.disabled =
-                !card ||
-                (
-                    isEvent06BonusEligible(player) &&
-                    !event06BonusSelect.value
-                );
+                !card;
 
             if (card) {
                 P.SELECTOR.renderCardDetail(
@@ -568,11 +606,24 @@
         placeSelect.addEventListener("change", () => {
             P.currentExplorationLocation = placeSelect.value;
 
+            if (getCurrentEventId() === "EVENT-04") {
+                const hasRedLine = player.items?.includes("ITEM-05") === true;
+                guide.textContent = placeSelect.value === "山徑"
+                    ? `${player.name}｜目前位置：${player.location || "未設定"}｜紅線：${hasRedLine ? "持有 ITEM-05；確認探索時將同批消耗" : "未持有；不能在山徑探索，破碎路標不符合條件"}。`
+                    : `${player.name}｜目前位置：${player.location || "未設定"}｜紅線：${hasRedLine ? "持有 ITEM-05" : "未持有 ITEM-05"}。其他地點探索不受 EVENT-04 限制。`;
+                confirmButton.textContent = placeSelect.value === "山徑" && hasRedLine
+                    ? "確認探索並消耗紅線"
+                    : "確認探索結果";
+            }
+
             refreshCategoryOptions();
             refreshCards();
 
             refreshEvent06BonusCards();
             showSelectedCard();
+            if (isEvent06BonusEligible(player)) {
+                persistEvent06Selection(player, placeSelect.value, cardSelect.value);
+            }
         });
 
 
@@ -598,17 +649,40 @@
         cardSelect.addEventListener("change", () => {
             refreshEvent06BonusCards();
             showSelectedCard();
+            if (isEvent06BonusEligible(player)) {
+                persistEvent06Selection(player, placeSelect.value, cardSelect.value);
+            }
         });
+
+        function persistEvent06Selection(selectedPlayer, selectedPlace, cardId) {
+            const session = P.gameData?.eventResolution;
+            if (!session || session.eventId !== "EVENT-06" || session.status === "completed") {
+                return;
+            }
+            const before = JSON.parse(JSON.stringify(P.gameData));
+            if (!session.choices || typeof session.choices !== "object") session.choices = {};
+            session.choices.event06SelectedPlayerId = selectedPlayer.id;
+            session.choices[`EVENT-06:${selectedPlayer.id}`] = {
+                playerId: selectedPlayer.id,
+                place: selectedPlace,
+                cardId: cardId || null
+            };
+            if (!P.save()) {
+                P.STATE.set(before);
+                P.gameData = P.STATE.get();
+                const previousPlayerId = before.eventResolution?.choices?.event06SelectedPlayerId;
+                if (previousPlayerId != null && P.el?.activePlayer) {
+                    const previousIndex = P.gameData.players.findIndex(candidate => Number(candidate.id) === Number(previousPlayerId));
+                    if (previousIndex >= 0) P.el.activePlayer.value = String(previousIndex);
+                }
+                P.showInlineMessage("EVENT-06 選擇存檔失敗，已還原選擇前狀態。", "error");
+            }
+        }
 
         function refreshEvent06ConfirmButton() {
             const card = P.SELECTOR.getCard(cardSelect.value);
 
-            confirmButton.disabled =
-                !card ||
-                (
-                    isEvent06BonusEligible(player) &&
-                    !event06BonusSelect.value
-                );
+            confirmButton.disabled = !card;
         }
 
         event06BonusSelect.addEventListener(
@@ -620,8 +694,20 @@
 
 
         // 初始化卡牌列表
+        let savedEvent06Choice = null;
+        if (isEvent06BonusEligible(player)) {
+            const selectedPlayerId = P.gameData?.eventResolution?.choices?.event06SelectedPlayerId;
+            savedEvent06Choice = Number(selectedPlayerId) === Number(player.id)
+                ? P.gameData?.eventResolution?.choices?.[`EVENT-06:${player.id}`] || null
+                : null;
+            if (savedEvent06Choice?.place && Array.from(placeSelect.options).some(option => option.value === savedEvent06Choice.place)) {
+                placeSelect.value = savedEvent06Choice.place;
+            }
+        }
+
         refreshCards();
         refreshEvent06BonusCards();
+        if (savedEvent06Choice?.cardId) cardSelect.value = savedEvent06Choice.cardId;
 
         P.currentExplorationLocation = placeSelect.value;
 
@@ -712,6 +798,8 @@
 
         const event06BonusCard =
             options.event06BonusCard || null;
+
+        const event09Investigation = isEvent09Eligible(player);
 
         const guideChoice = options.guideChoice || "first";
 
@@ -836,38 +924,20 @@
 
             return;
         }
-        /* ==========================================
-        EVENT-06｜遠方微弱燈火
-        ========================================== */
-
-        if (isEvent06()) {
-            const eligible = isEvent06BonusEligible(player);
-
-            if (eligible && !event06BonusCard) {
-                P.showInlineMessage(
-                    "這名玩家符合 EVENT-06 額外抽卡資格，請登記額外抽到的線索卡。"
-                );
+        if (event06BonusCard) {
+            P.showInlineMessage("EVENT-06 每次只能取得一張線索卡，不能登記額外卡牌。");
+            return;
+        }
+        if (isEvent06BonusEligible(player)) {
+            if (abilityMode !== "none" || extraCard || card.category !== "線索卡") {
+                P.showInlineMessage("EVENT-06 每次只能取得一張線索卡，不能使用會增加卡牌數量的角色能力。");
                 return;
             }
-
-
-            if (!eligible && event06BonusCard) {
-                P.showInlineMessage(
-                    "這名玩家不符合 EVENT-06 額外抽卡資格。"
-                );
+            const pool = getEvent06AvailableClues();
+            if (!pool.some(candidate => candidate.id === card.id)) {
+                P.showInlineMessage("EVENT-06 只能取得一張尚未被取得的線索卡。");
                 return;
             }
-
-            if (
-                event06BonusCard &&
-                event06BonusCard.category !== "線索卡"
-            ) {
-                P.showInlineMessage(
-                    "EVENT-06 額外取得的卡牌必須是線索卡。"
-                );
-                return;
-            }
-
         }
         /* ==========================================
         EVENT-08｜午夜鐘聲
@@ -898,27 +968,30 @@
             currentEventId === "EVENT-04" &&
             place === "山徑"
         ) {
-            const protection =
-                P.gameData.protections?.[player.id];
-
-            const hasRedLineProtection =
-                protection &&
-                protection.type === "exploration" &&
-                protection.location === "山徑" &&
-                protection.round === P.gameData.currentRound;
-
-            const hasSignpostClue =
-                Array.isArray(player.clues) &&
-                player.clues.includes("CLUE-08");
-
-            if (
-                !hasRedLineProtection &&
-                !hasSignpostClue
-            ) {
+            if (!Array.isArray(player.items) || !player.items.includes("ITEM-05")) {
                 P.showInlineMessage(
-                    "目前發生「重複路口」事件，必須使用紅線或持有破碎的路標，才能在山徑取得卡牌。"
+                    "目前發生「重複路口」事件；山徑探索必須實際消耗 ITEM-05 紅線。破碎的路標不能代替紅線。"
                 );
 
+                return;
+            }
+        }
+
+        if (event09Investigation) {
+            if (place !== player.location) {
+                P.showInlineMessage("EVENT-09 只能在玩家目前所在的老屋或舊檔案室探索。");
+                return;
+            }
+            const pool = getEvent09AvailableClues();
+            if (!pool.cards.some(candidate => candidate.id === card.id)) {
+                P.showInlineMessage(pool.priority === "escape"
+                    ? "EVENT-09 必須優先取得尚未被拿走的逃命線索卡。"
+                    : "EVENT-09 逃命線索已全部取得；請選擇尚未取得且非規則證據類的一般線索卡。"
+                );
+                return;
+            }
+            if (abilityMode !== "none" || extraCard) {
+                P.showInlineMessage("EVENT-09 每次只可取得一張卡，不能使用會增加卡牌數量的角色能力。");
                 return;
             }
         }
@@ -1046,10 +1119,6 @@
             cardsToCheck.push(extraCard);
         }
 
-        if (event06BonusCard) {
-            cardsToCheck.push(event06BonusCard);
-        }
-
         const uniqueIds = new Set();
 
         for (const candidate of cardsToCheck) {
@@ -1111,14 +1180,6 @@
             ];
         }
 
-        // EVENT-06：符合資格時，再額外取得一張線索卡
-        if (event06BonusCard) {
-            acquiredCards.push(event06BonusCard);
-        }
-
-
-
-
         /* ==========================================
            開始交易式探索
            先備份，再建立一次快照
@@ -1160,6 +1221,25 @@
             );
 
             return;
+        }
+
+        let eventExploreResult = null;
+        const eventNeedsDispatch =
+            (currentEventId === "EVENT-04" && place === "山徑") ||
+            (currentEventId === "EVENT-06" && isEvent06BonusEligible(player)) ||
+            event09Investigation;
+        if (eventNeedsDispatch) {
+            eventExploreResult = P.EFFECTS.dispatchEvent("onExplore", {
+                playerId: player.id,
+                place,
+                cardId: card.id,
+                deferSave: true,
+                skipSnapshot: true
+            });
+            if (!eventExploreResult.success) {
+                rollbackExplore(eventExploreResult.message || "事件探索處理失敗，已回復操作前狀態。");
+                return;
+            }
         }
 
 
@@ -1397,6 +1477,16 @@
 
                 place,
 
+                ...(currentEventId === "EVENT-04" && place === "山徑"
+                    ? { eventId: "EVENT-04", consumedItems: ["ITEM-05"] }
+                    : {}),
+
+                ...(currentEventId === "EVENT-06" && isEvent06BonusEligible(player)
+                    ? { eventId: "EVENT-06" }
+                    : {}),
+
+                ...(event09Investigation ? { eventId: "EVENT-09" } : {}),
+
                 cardIds: acquiredCards.map(
                     item => item.id
                 ),
@@ -1406,11 +1496,9 @@
         }
 
         acquiredCards.forEach(acquiredCard => {
-            const isBonusCard = acquiredCard.id === event06BonusCard?.id;
-            P.queueLog(isBonusCard
-                ? `${currentPlayer.name} 觸發 EVENT-06 額外抽卡，在${place}取得線索卡：${acquiredCard.name}。`
-                : `${currentPlayer.name} 在${place}取得${acquiredCard.name}。`);
+            P.queueLog(`${currentPlayer.name} 在${place}取得${acquiredCard.name}。`);
         });
+        if (eventExploreResult?.message) P.queueLog(`事件效果：${eventExploreResult.message}`);
         effectMessages.forEach(message => P.queueLog(`卡牌效果：${message}`));
         if (eventResult.message) P.queueLog(`事件效果：${eventResult.message}`);
 
