@@ -159,9 +159,8 @@
             const allAvailable = P.SELECTOR.getAvailableCards("線索卡");
             const escapeCount = allAvailable.filter(card => card.event09Type === "escape-required").length;
             const generalCount = allAvailable.filter(card => card.event09Type === "general").length;
-            const conditionalCount = allAvailable.filter(card => card.event09Type === "conditional").length;
             const pool = getEvent09AvailableClues();
-            guide.textContent = `EVENT-09｜${player.name} 目前位於${player.location}。逃命必要線索 ${escapeCount} 張；一般線索 ${generalCount} 張；條件線索 ${conditionalCount} 張（不列入一般線索）。本次優先：${pool.priority}，只能取得一張。`;
+            guide.textContent = `EVENT-09｜${player.name} 目前位於${player.location}。尚未取得的逃命必要線索 ${escapeCount} 張；一般線索 ${generalCount} 張。本次優先：${pool.priority}，只能取得一張。`;
         } else if (getCurrentEventId() === "EVENT-04") {
             const hasRedLine = player.items?.includes("ITEM-05") === true;
             guide.textContent = `${player.name}｜目前位置：${player.location || "未設定"}｜紅線：${hasRedLine ? "持有 ITEM-05" : "未持有 ITEM-05"}。`;
@@ -986,7 +985,7 @@
             if (!pool.cards.some(candidate => candidate.id === card.id)) {
                 P.showInlineMessage(pool.priority === "escape"
                     ? "EVENT-09 必須優先取得尚未被拿走的逃命線索卡。"
-                    : "EVENT-09 逃命線索已全部取得；請選擇尚未取得且非規則證據類的一般線索卡。"
+                    : "EVENT-09 逃命線索已全部取得；請選擇尚未取得的一般線索卡。"
                 );
                 return;
             }

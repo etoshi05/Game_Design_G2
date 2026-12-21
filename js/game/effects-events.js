@@ -969,6 +969,36 @@
         });
     }
 
+    function registerEvent07() {
+        E.registerEventHandler("EVENT-07", (card, context) => {
+            const { state, trigger } = context;
+            if (trigger !== "onReveal") {
+                return E.result(false, "EVENT-07 只在事件卡翻開時處理。");
+            }
+
+            const eligiblePlayers = state.players.filter(player =>
+                Number.isFinite(Number(player.sanity)) &&
+                Number(player.sanity) <= 2
+            );
+
+            if (eligiblePlayers.length === 0) {
+                return completeEventResult(
+                    "沒有精神值低於或等於 2 點的玩家；EVENT-07 正常結束。"
+                );
+            }
+
+            return {
+                success: true,
+                waiting: true,
+                playerIds: eligiblePlayers.map(player => player.id),
+                prompt: "所有精神值低於或等於 2 點的玩家，依序各抽取一張心理干擾卡並執行效果。",
+                choices: [],
+                queueKind: "mental-card",
+                summary: `共 ${eligiblePlayers.length} 位玩家符合心理干擾卡條件。`
+            };
+        });
+    }
+
     function registerEvent05() {
         E.registerEventHandler("EVENT-05", (card, context) => {
             const { state, session, choices } = context;
@@ -1133,7 +1163,7 @@
             const { state, session, trigger, playerId, place, cardId } = context;
             if (trigger === "onReveal") {
                 return completeEventResult(
-                    "散落的紙條生效：老屋或舊檔案室探索時，先取得未拿取的逃命線索；用完後才可取得非規則證據類一般線索。",
+                    "散落的紙條生效：老屋或舊檔案室探索時，先取得未拿取的逃命必要線索；CLUE-06、CLUE-07 都已取得後，才可取得其他一般線索。",
                     false
                 );
             }
@@ -1149,7 +1179,7 @@
             if (!pool.cards.some(clue => clue.id === cardId)) {
                 return E.result(false, pool.priority === "escape"
                     ? "EVENT-09 必須優先取得尚未被拿走的逃命線索卡。"
-                    : "EVENT-09 的逃命線索已全部取得；請選擇尚未取得且非規則證據類的一般線索卡。"
+                    : "EVENT-09 的逃命必要線索已全部取得；請選擇尚未取得的一般線索卡。"
                 );
             }
             session.lastPlayerResult = {
@@ -1170,6 +1200,7 @@
 
     registerEvent01();
     registerEvent02();
+    registerEvent07();
     registerEvent05();
     registerEvent04();
     registerEvent06();
