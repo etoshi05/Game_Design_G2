@@ -52,8 +52,8 @@ window.NIGHTROAD_PLAY = window.NIGHTROAD_PLAY || {};
     /* ---------- 規則數量 ---------- */
 
     P.RULE_COUNTS = {
-        true: 4,
-        false: 3,
+        true: 3,
+        false: 4,
         conditional: 3
     };
 

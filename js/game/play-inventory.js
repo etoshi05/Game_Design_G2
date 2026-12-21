@@ -219,6 +219,8 @@
             return;
         }
 
+        if (P.rejectEndedGameAction()) return;
+
         if (
             !P.el ||
             !P.el.actionResult ||
@@ -235,6 +237,11 @@
 
         if (!player) {
             P.el.actionResult.textContent = "請先選擇玩家。";
+            return;
+        }
+
+        if (player.escaped) {
+            P.showInlineMessage("已逃離的玩家不能再使用道具。");
             return;
         }
 

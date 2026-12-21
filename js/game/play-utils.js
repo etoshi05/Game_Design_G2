@@ -70,6 +70,25 @@
     };
 
 
+    /* ---------- 遊戲結束狀態 ---------- */
+
+    P.isGameEnded = function () {
+        return Boolean(
+            P.gameData &&
+            P.gameData.gameStatus !== "ongoing"
+        );
+    };
+
+    P.rejectEndedGameAction = function () {
+        if (!P.isGameEnded()) {
+            return false;
+        }
+
+        P.showInlineMessage("本局已結束，不能再執行一般遊戲操作。");
+        return true;
+    };
+
+
     /* ---------- 顯示提示訊息 ---------- */
 
     P.showInlineMessage = function (message, type = "error") {
@@ -123,6 +142,7 @@
         const success = P.STATE.save();
 
         if (!success) {
+            P.gameData = P.STATE.get();
             console.error("遊戲狀態儲存失敗。");
             return false;
         }

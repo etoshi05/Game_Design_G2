@@ -165,6 +165,8 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
     }
 
+    P.renderSetupRuleCounts();
+
 
     /* ==========================================
        遊戲紀錄
@@ -176,11 +178,18 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        P.HISTORY.log(message);
-
+        const logged = P.HISTORY.log(message);
         P.gameData = P.STATE.get();
 
+        if (!logged) return false;
+
         P.renderLogs();
+        return true;
+    };
+
+    P.queueLog = function (message) {
+        if (!P.gameData) return false;
+        return P.HISTORY.log(message, { deferSave: true });
     };
 
 

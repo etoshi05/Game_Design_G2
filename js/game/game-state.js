@@ -15,6 +15,13 @@ window.NIGHTROAD_STATE = (() => {
 
     const STORAGE_KEY = "nightRoadHostGame_v3";
     let state = null;
+    let committedStateJson = null;
+
+    function restoreCommittedState() {
+        state = committedStateJson
+            ? JSON.parse(committedStateJson)
+            : null;
+    }
 
     /* ==========================================
        建立玩家
@@ -153,6 +160,23 @@ window.NIGHTROAD_STATE = (() => {
             data.hiddenEndingUnlocked = false;
         }
 
+        // 局級結局欄位：舊存檔預設為尚未結束
+        if (data.gameStatus === undefined) {
+            data.gameStatus = "ongoing";
+        }
+
+        if (data.endingType === undefined) {
+            data.endingType = null;
+        }
+
+        if (data.endedAt === undefined) {
+            data.endedAt = null;
+        }
+
+        if (data.endingRound === undefined) {
+            data.endingRound = null;
+        }
+
         if (data.pendingCard === undefined) {
             data.pendingCard = null;
         }
@@ -241,6 +265,40 @@ window.NIGHTROAD_STATE = (() => {
             return false;
         }
 
+        // 新欄位採選擇性驗證，讓尚未遷移的舊存檔仍可載入。
+        if (
+            data.gameStatus !== undefined &&
+            !["ongoing", "won", "lost"].includes(data.gameStatus)
+        ) {
+            return false;
+        }
+
+        if (
+            data.endingType !== undefined &&
+            data.endingType !== null &&
+            !["escape", "truth", "failed"].includes(data.endingType)
+        ) {
+            return false;
+        }
+
+        if (
+            data.endedAt !== undefined &&
+            data.endedAt !== null &&
+            typeof data.endedAt !== "string"
+        ) {
+            return false;
+        }
+
+        if (
+            data.endingRound !== undefined &&
+            data.endingRound !== null &&
+            (!Number.isInteger(data.endingRound) ||
+                data.endingRound < 1 ||
+                data.endingRound > 6)
+        ) {
+            return false;
+        }
+
         return true;
     }
 
@@ -265,6 +323,8 @@ window.NIGHTROAD_STATE = (() => {
                 "角色不可重複，每位玩家必須使用不同角色！"
             );
         }
+
+        const previousStateJson = committedStateJson;
 
         state = {
             started: true,
@@ -297,6 +357,11 @@ window.NIGHTROAD_STATE = (() => {
             protections: {},
             hiddenEndingUnlocked: false,
 
+            gameStatus: "ongoing",
+            endingType: null,
+            endedAt: null,
+            endingRound: null,
+
             currentEvent: null,
             pendingCard: null,
             phaseCompleted: false,
@@ -307,7 +372,10 @@ window.NIGHTROAD_STATE = (() => {
             createdAt: new Date().toISOString()
         };
 
-        save();
+        if (!save()) {
+            committedStateJson = previousStateJson;
+            return false;
+        }
 
         return state;
     }
@@ -338,7 +406,10 @@ window.NIGHTROAD_STATE = (() => {
         migrateGame(newState);
 
         state = newState;
-        save();
+
+        if (!save()) {
+            return false;
+        }
 
         return true;
     }
@@ -353,13 +424,24 @@ window.NIGHTROAD_STATE = (() => {
         }
 
         try {
+            const serialized = JSON.stringify(state);
+
             localStorage.setItem(
                 STORAGE_KEY,
-                JSON.stringify(state)
+                serialized
             );
+
+            committedStateJson = serialized;
 
             return true;
         } catch (error) {
+            try {
+                restoreCommittedState();
+            } catch (restoreError) {
+                state = null;
+                console.error("遊戲狀態回滾失敗：", restoreError);
+            }
+
             console.error("遊戲資料儲存失敗：", error);
             return false;
         }
@@ -384,13 +466,18 @@ window.NIGHTROAD_STATE = (() => {
                 throw new Error("遊戲資料格式錯誤");
             }
 
+            // 先把原始存檔設為回滾基準，再執行舊資料遷移。
+            committedStateJson = raw;
+            state = data;
+
             // 補強舊存檔缺少的欄位
             migrateGame(data);
 
-            state = data;
-
             // 將補強後的資料重新寫入存檔
-            save();
+            if (!save()) {
+                state = null;
+                return null;
+            }
 
             return state;
         } catch (error) {
@@ -408,8 +495,22 @@ window.NIGHTROAD_STATE = (() => {
     ========================================== */
 
     function clear() {
-        state = null;
-        localStorage.removeItem(STORAGE_KEY);
+        try {
+            localStorage.removeItem(STORAGE_KEY);
+            state = null;
+            committedStateJson = null;
+            return true;
+        } catch (error) {
+            try {
+                restoreCommittedState();
+            } catch (restoreError) {
+                state = null;
+                console.error("遊戲狀態回滾失敗：", restoreError);
+            }
+
+            console.error("清除遊戲存檔失敗：", error);
+            return false;
+        }
     }
 
     /* ==========================================
@@ -444,10 +545,14 @@ window.NIGHTROAD_STATE = (() => {
             return false;
         }
 
-        callback(player);
-        save();
-
-        return true;
+        try {
+            callback(player);
+            return save();
+        } catch (error) {
+            restoreCommittedState();
+            console.error("更新玩家資料失敗：", error);
+            return false;
+        }
     }
 
     /* ==========================================

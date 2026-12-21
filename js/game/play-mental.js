@@ -95,7 +95,7 @@
     ========================================== */
 
     P.startNewRoundMentalChecks = function () {
-        if (!P.gameData) return false;
+        if (!P.gameData || P.isGameEnded()) return false;
 
         P.initMentalData();
 
@@ -163,13 +163,11 @@
 
         P.gameData = P.STATE.get();
 
+        P.queueLog(`${player.name} 精神值為 ${player.sanity}，需要抽取本回合的心理干擾卡。`);
+
         if (!P.save()) {
             return false;
         }
-
-        P.addLog(
-            `${player.name} 精神值為 ${player.sanity}，需要抽取本回合的心理干擾卡。`
-        );
 
         P.renderMentalPicker(player);
 
@@ -237,15 +235,13 @@
 
         P.gameData = P.STATE.get();
 
+        P.queueLog(`第 ${P.gameData.currentRound} 回合心理干擾檢查完成，進入事件階段。`);
+
         if (!P.save()) {
             return false;
         }
 
         P.closeMentalPicker();
-
-        P.addLog(
-            `第 ${P.gameData.currentRound} 回合心理干擾檢查完成，進入事件階段。`
-        );
 
         P.renderAll();
 
@@ -397,6 +393,8 @@
     P.confirmMentalCard = function (playerId, card) {
         if (!P.gameData || !card) return;
 
+        if (P.rejectEndedGameAction()) return;
+
         const player = P.STATE.getPlayer(playerId);
 
         if (!player) {
@@ -520,6 +518,9 @@
 
         P.gameData = P.STATE.get();
 
+        P.queueLog(`${currentPlayer.name} 抽取心理干擾卡：${card.id}｜${card.name}。`);
+        P.queueLog(`心理干擾效果：${card.description}`);
+
         if (!P.save()) {
             P.STATE.set(stateBeforeMental);
 
@@ -534,14 +535,6 @@
 
 
         /* ---------- 記錄遊戲紀錄 ---------- */
-
-        P.addLog(
-            `${currentPlayer.name} 抽取心理干擾卡：${card.id}｜${card.name}。`
-        );
-
-        P.addLog(
-            `心理干擾效果：${card.description}`
-        );
 
 
         /* ---------- 顯示效果 ---------- */
@@ -666,6 +659,8 @@
         ========================================== */
 
         confirmButton.addEventListener("click", () => {
+            if (P.rejectEndedGameAction()) return;
+
             const clue = P.DATA.find(
                 select.value
             );
@@ -762,6 +757,9 @@
 
             P.gameData = P.STATE.get();
 
+            P.queueLog(`${currentPlayer.name} 因 MIND-06 公開線索卡：${clue.id}｜${clue.name}。`);
+            P.queueLog(`${currentPlayer.name} 因最後的清醒，精神值減少 1 點，目前為 ${currentPlayer.sanity}。`);
+
 
             /* ---------- 儲存 ---------- */
 
@@ -779,14 +777,6 @@
 
 
             /* ---------- 記錄遊戲紀錄 ---------- */
-
-            P.addLog(
-                `${currentPlayer.name} 因 MIND-06 公開線索卡：${clue.id}｜${clue.name}。`
-            );
-
-            P.addLog(
-                `${currentPlayer.name} 因最後的清醒，精神值減少 1 點，目前為 ${currentPlayer.sanity}。`
-            );
 
 
             /* ---------- 關閉介面 ---------- */

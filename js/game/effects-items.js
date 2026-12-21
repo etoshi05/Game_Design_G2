@@ -354,10 +354,20 @@
 
             // 舊式懷錶：額外規則討論
             case "extra-rule-discussion": {
-                message =
-                    `全隊使用舊式懷錶，立即進行一次額外規則討論，時間為 ${effect.extraMinutes} 分鐘。`;
+                const durationSeconds =
+                    (2 + Number(effect.extraMinutes)) * 60;
 
-                actionDetails.extraMinutes = effect.extraMinutes;
+                state.extraDiscussion = {
+                    durationSeconds,
+                    remainingSeconds: durationSeconds,
+                    running: true,
+                    endsAt: Date.now() + durationSeconds * 1000
+                };
+
+                message =
+                    `全隊立即進入額外規則討論，時間 ${durationSeconds / 60} 分鐘。`;
+
+                actionDetails.extraMinutes = durationSeconds / 60;
 
                 break;
             }
@@ -396,8 +406,12 @@
 
         /* ---------- 儲存遊戲資料 ---------- */
 
-        E.saveState();
-        E.addLog(message);
+        if (!E.commit(message)) {
+            return E.result(
+                false,
+                "道具效果儲存失敗，已回復操作前狀態。"
+            );
+        }
 
         return E.result(
             true,

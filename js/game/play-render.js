@@ -40,6 +40,20 @@
 
     /* ---------- 隱藏規則畫面 ---------- */
 
+    P.renderSetupRuleCounts = function () {
+        if (!P.RULE_COUNTS) return;
+
+        document.querySelectorAll("[data-rule-count]")
+            .forEach(node => {
+                const type = node.dataset.ruleCount;
+                const count = P.RULE_COUNTS[type];
+
+                if (Number.isInteger(count)) {
+                    node.textContent = String(count);
+                }
+            });
+    };
+
     P.renderRules = function () {
         const gameData = P.gameData;
         const el = P.el;
@@ -191,7 +205,9 @@
             );
 
             const statusText =
-                gameData.currentPhase !== "action"
+                player.escaped
+                    ? "已逃離"
+                    : gameData.currentPhase !== "action"
                     ? ""
                     : hasActed
                         ? "已完成"
@@ -359,10 +375,11 @@
             const option = P.makeElement(
                 "option",
                 "",
-                `${player.name}｜${player.role}`
+                `${player.name}｜${player.role}${player.escaped ? "｜已逃離" : ""}`
             );
 
             option.value = String(index);
+            option.disabled = player.escaped === true;
 
             el.activePlayer.appendChild(option);
         });
@@ -370,6 +387,36 @@
 
 
     /* ---------- 階段畫面 ---------- */
+
+    P.renderEnding = function () {
+        const gameData = P.gameData;
+        const el = P.el;
+
+        if (!gameData || !el.endingPanel) return;
+
+        const endings = {
+            escape: {
+                title: "成功逃離",
+                description: "全體玩家已在期限內完成正式逃離，成功離開村莊。"
+            },
+            truth: {
+                title: "揭開真相",
+                description: "全體玩家成功逃離，並取得 CLUE-11 與 CLUE-12，揭開了村莊真相。"
+            },
+            failed: {
+                title: "未能逃離",
+                description: "第六回合結束時仍有玩家未完成正式逃離，全隊未能在期限內離開村莊。"
+            }
+        };
+
+        const ending = endings[gameData.endingType];
+        el.endingPanel.hidden = !ending;
+
+        if (ending) {
+            el.endingTitle.textContent = ending.title;
+            el.endingDescription.textContent = ending.description;
+        }
+    };
 
     P.renderPhase = function () {
         const gameData = P.gameData;
@@ -380,6 +427,46 @@
         const phase = P.PHASES.find(
             item => item.id === gameData.currentPhase
         );
+
+        if (P.isGameEnded()) {
+            const endingNames = {
+                escape: "成功逃離",
+                truth: "揭開真相",
+                failed: "未能逃離"
+            };
+
+            el.mainStatus.textContent =
+                `遊戲已結束｜${endingNames[gameData.endingType] || "結局"}`;
+            el.roundNumber.textContent = gameData.currentRound;
+            el.currentRoundBadge.textContent =
+                `第 ${gameData.currentRound} 回合｜遊戲結束`;
+            el.actionArea.hidden = true;
+            el.previousPhase.disabled = true;
+            el.nextPhase.disabled = true;
+            el.previousRound.disabled = true;
+
+            el.roundPanel
+                .querySelectorAll("button, select, input")
+                .forEach(control => {
+                    control.disabled = true;
+                });
+
+            ["eventCardPicker", "mentalCardPicker"].forEach(id => {
+                const picker = P.$(id);
+                if (picker) picker.hidden = true;
+            });
+
+            P.renderEnding();
+            return;
+        }
+
+        // 結束狀態曾停用這些常駐控制；新局或 ongoing 存檔恢復時重設。
+        el.roundPanel
+            .querySelectorAll(".game-action")
+            .forEach(button => {
+                button.disabled = false;
+            });
+        el.activePlayer.disabled = false;
 
         if (!phase) return;
 
@@ -616,6 +703,7 @@
 
         P.renderPhase();
         P.renderLogs();
+        P.renderEnding();
 
         // 額外討論結束時移除計時器
         if (

@@ -702,6 +702,10 @@
             return;
         }
 
+        if (P.rejectEndedGameAction() || player.escaped) {
+            return;
+        }
+
         const abilityMode = options.abilityMode || "none";
 
         const extraCard = options.extraCard || null;
@@ -719,6 +723,11 @@
 
         if (!latestPlayer) {
             P.showInlineMessage("找不到玩家資料。");
+            return;
+        }
+
+        if (latestPlayer.escaped) {
+            P.showInlineMessage("已逃離的玩家不能再探索。");
             return;
         }
 
@@ -1179,7 +1188,8 @@
                 {
                     location: actualCardLocation,
                     round: P.gameData.currentRound,
-                    skipSnapshot: true
+                    skipSnapshot: true,
+                    skipSave: true
                 }
             );
 
@@ -1209,7 +1219,8 @@
             player.id,
             "explore",
             {
-                skipSnapshot: true
+                skipSnapshot: true,
+                skipSave: true
             }
         );
 
@@ -1242,7 +1253,8 @@
                     "EVENT-01",
                     "三次敲門：調查開門",
                     {
-                        skipSnapshot: true
+                        skipSnapshot: true,
+                        skipSave: true
                     }
                 );
         } else {
@@ -1345,7 +1357,7 @@
                 )
             });
 
-            P.addLog(
+            P.queueLog(
                 `${currentPlayer.name} 使用角色能力「${abilityName}」。`
             );
         }
@@ -1374,7 +1386,7 @@
                 effect: effectMessages.join("；")
             });
 
-            P.addLog(
+            P.queueLog(
                 `${currentPlayer.name} 調查三次敲門事件，在老屋取得線索卡。`
             );
         } else {
@@ -1392,6 +1404,15 @@
                 effect: effectMessages.join("；")
             });
         }
+
+        acquiredCards.forEach(acquiredCard => {
+            const isBonusCard = acquiredCard.id === event06BonusCard?.id;
+            P.queueLog(isBonusCard
+                ? `${currentPlayer.name} 觸發 EVENT-06 額外抽卡，在${place}取得線索卡：${acquiredCard.name}。`
+                : `${currentPlayer.name} 在${place}取得${acquiredCard.name}。`);
+        });
+        effectMessages.forEach(message => P.queueLog(`卡牌效果：${message}`));
+        if (eventResult.message) P.queueLog(`事件效果：${eventResult.message}`);
 
 
         /* ==========================================
@@ -1423,39 +1444,6 @@
         /* ==========================================
            記錄取得卡牌
         ========================================== */
-
-        acquiredCards.forEach(acquiredCard => {
-            const isBonusCard =
-                acquiredCard.id === event06BonusCard?.id;
-
-            if (isBonusCard) {
-                P.addLog(
-                    `${currentPlayer.name} 觸發 EVENT-06 額外抽卡，在${place}取得線索卡：${acquiredCard.name}。`
-                );
-            } else {
-                P.addLog(
-                    `${currentPlayer.name} 在${place}取得${acquiredCard.name}。`
-                );
-            }
-        });
-
-
-        /* ---------- 記錄卡牌效果 ---------- */
-
-        effectMessages.forEach(message => {
-            P.addLog(
-                `卡牌效果：${message}`
-            );
-        });
-
-
-        /* ---------- 記錄事件效果 ---------- */
-
-        if (eventResult.message) {
-            P.addLog(
-                `事件效果：${eventResult.message}`
-            );
-        }
 
 
         /* ==========================================

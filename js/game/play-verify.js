@@ -196,6 +196,15 @@
         ========================================== */
 
         confirmButton.addEventListener("click", () => {
+            if (P.rejectEndedGameAction() || player.escaped) return;
+
+            const currentPlayer = P.STATE.getPlayer(player.id);
+
+            if (!currentPlayer || currentPlayer.escaped) {
+                P.showInlineMessage("已逃離的玩家不能再驗證規則。");
+                return;
+            }
+
             const card = P.SELECTOR.getCard(
                 select.value
             );
@@ -228,7 +237,8 @@
                     useRecorderAbility:
                         isRecorder &&
                         !abilityUsed &&
-                        abilityCheckbox.checked
+                        abilityCheckbox.checked,
+                    skipSave: true
                 }
             );
 
@@ -256,19 +266,6 @@
 
 
             /* ---------- 取得最新玩家資料 ---------- */
-
-            const currentPlayer = P.STATE.getPlayer(
-                player.id
-            );
-
-            if (!currentPlayer) {
-                P.showInlineMessage(
-                    "找不到玩家資料，請重新確認。"
-                );
-
-                return;
-            }
-
 
             /* ==========================================
                記錄玩家行動
@@ -303,12 +300,22 @@
                儲存驗證結果
             ========================================== */
 
-            if (!P.save()) {
-                P.STATE.set(
-                    stateBeforeVerification
-                );
+            const ruleTypeNames = {
+                true: "真規則",
+                false: "假規則",
+                conditional: "條件規則"
+            };
+            const ruleTypeName = ruleTypeNames[verification.rule?.type] || "未知類型";
+            const verificationText = verification.valid
+                ? `驗證成功！這張是「${ruleTypeName}」。`
+                : `驗證失敗！這張是「${ruleTypeName}」。`;
+            const abilityText = verification.recorderAbilityUsed
+                ? "\n已使用交叉比對，保留規則證據卡。"
+                : "\n已消耗對應的規則證據卡。";
 
+            if (!P.queueLog(`${player.name} 驗證 ${card.id}：${verificationText}${abilityText}`) || !P.save()) {
                 P.gameData = P.STATE.get();
+                P.renderAll();
 
                 P.showInlineMessage(
                     "規則驗證紀錄儲存失敗，已還原驗證前的遊戲狀態。"
@@ -322,31 +329,7 @@
                顯示驗證結果
             ========================================== */
 
-            const ruleTypeNames = {
-                true: "真規則",
-
-                false: "假規則",
-
-                conditional: "條件規則"
-            };
-
-            const ruleTypeName =
-                ruleTypeNames[verification.rule?.type] ||
-                "未知類型";
-
-
-            const verificationText = verification.valid
-                ? `驗證成功！這張是「${ruleTypeName}」。`
-                : `驗證失敗！這張是「${ruleTypeName}」。`;
-
-
             /* ---------- 記錄者能力提示 ---------- */
-
-            const abilityText =
-                verification.recorderAbilityUsed
-                    ? "\n已使用交叉比對，保留規則證據卡。"
-                    : "\n已消耗對應的規則證據卡。";
-
 
             /* ---------- 更新結果畫面 ---------- */
 
@@ -355,11 +338,6 @@
 
 
             /* ---------- 記錄遊戲紀錄 ---------- */
-
-            P.addLog(
-                `${player.name} 驗證 ${card.id}：${verificationText}${abilityText}`
-            );
-
 
             /* ==========================================
                完成玩家行動

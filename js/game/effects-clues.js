@@ -21,7 +21,7 @@
        取得一般線索
     ========================================== */
 
-    E.collectClue = function (playerId, clueId) {
+    E.collectClue = function (playerId, clueId, options = {}) {
         const state = E.getState();
         const player = E.getPlayer(playerId);
 
@@ -71,11 +71,21 @@
             }
         }
 
-        E.saveState();
+        const message = `${player.name} 取得線索：${clueId}`;
+
+        if (
+            options.skipCommit !== true &&
+            !E.commit(message)
+        ) {
+            return E.result(
+                false,
+                "線索取得儲存失敗，已回復操作前狀態。"
+            );
+        }
 
         return E.result(
             true,
-            `${player.name} 取得線索：${clueId}`,
+            message,
             {
                 player,
                 clueId
@@ -87,7 +97,7 @@
        取得逃生線索
     ========================================== */
 
-    E.collectEscapeClue = function (playerId, clueId) {
+    E.collectEscapeClue = function (playerId, clueId, options = {}) {
         if (!ESCAPE_CLUES.includes(clueId)) {
             return E.result(
                 false,
@@ -97,7 +107,8 @@
 
         const result = E.collectClue(
             playerId,
-            clueId
+            clueId,
+            options
         );
 
         if (!result.success) {

@@ -104,6 +104,22 @@ body::after {
   display: none !important;
 }
 
+.game-ending-panel {
+  border-color: rgba(199, 163, 106, 0.55);
+  background: linear-gradient(145deg, rgba(48, 39, 28, .98), rgba(17, 17, 17, .98));
+}
+
+.game-ending-panel h2 {
+  margin: 10px 0;
+  color: #eadcc2;
+}
+
+.game-ending-panel p {
+  margin: 0;
+  color: rgba(255, 255, 255, .78);
+  line-height: 1.8;
+}
+
 .panel-heading {
   display: flex;
   justify-content: space-between;

@@ -103,7 +103,7 @@
        新增遊戲紀錄
     ========================================== */
 
-    E.addLog = function (message) {
+    E.addLog = function (message, options = {}) {
         if (
             !E.HISTORY ||
             typeof E.HISTORY.log !== "function"
@@ -111,7 +111,28 @@
             return false;
         }
 
-        return E.HISTORY.log(message);
+        return E.HISTORY.log(message, options);
+    };
+
+    /* ---------- 將效果結果與一筆遊戲紀錄合併存檔 ---------- */
+
+    E.commit = function (message = null) {
+        if (
+            message !== null &&
+            (!E.HISTORY ||
+                !E.HISTORY.log(message, { deferSave: true }))
+        ) {
+            return false;
+        }
+
+        const saved = E.saveState();
+        const P = window.NIGHTROAD_PLAY;
+
+        if (P) {
+            P.gameData = E.getState();
+        }
+
+        return saved;
     };
 
     /* ==========================================

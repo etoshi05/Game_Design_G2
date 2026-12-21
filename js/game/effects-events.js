@@ -88,7 +88,9 @@
 
         // 只有獨立操作才建立快照
         if (options?.skipSnapshot !== true) {
-            E.snapshot();
+            if (!E.snapshot()) {
+                return E.result(false, "無法建立事件效果操作快照。");
+            }
         }
 
         // 精神值損失大於 0 才執行變動
@@ -130,8 +132,16 @@
             ? `${protectedBy.name} 使用「穩定心神」保護 ${player.name}，精神值損失由 ${loss} 點減少至 ${finalLoss} 點。`
             : `${player.name} 因${reason}，精神值減少 ${finalLoss} 點。`;
 
-        E.saveState();
-        E.addLog(message);
+        const saved = options?.skipSave === true
+            ? E.addLog(message, { deferSave: true })
+            : E.commit(message);
+
+        if (!saved) {
+            return E.result(
+                false,
+                "事件效果儲存失敗，已回復操作前狀態。"
+            );
+        }
 
         return E.result(true, message, {
             player,
@@ -204,7 +214,9 @@
         ) {
             // 只有獨立事件操作才建立快照
             if (options?.skipSnapshot !== true) {
-                E.snapshot();
+                if (!E.snapshot()) {
+                    return E.result(false, "無法建立事件效果操作快照。");
+                }
             }
 
             state.eventEffectsResolved.push(resolutionKey);
@@ -223,8 +235,16 @@
             const message =
                 `${player.name} 使用手電筒，本次探索不受精神值懲罰。`;
 
-            E.saveState();
-            E.addLog(message);
+            const saved = options?.skipSave === true
+                ? E.addLog(message, { deferSave: true })
+                : E.commit(message);
+
+            if (!saved) {
+                return E.result(
+                    false,
+                    "事件效果儲存失敗，已回復操作前狀態。"
+                );
+            }
 
             return E.result(true, message, {
                 applied: true,
@@ -240,7 +260,8 @@
             "EVENT-03",
             "燈光熄滅事件",
             {
-                skipSnapshot: options?.skipSnapshot === true
+                skipSnapshot: options?.skipSnapshot === true,
+                skipSave: true
             }
         );
 
@@ -251,7 +272,12 @@
         // 記錄本回合已結算
         state.eventEffectsResolved.push(resolutionKey);
 
-        E.saveState();
+        if (options?.skipSave !== true && !E.saveState()) {
+            return E.result(
+                false,
+                "事件效果儲存失敗，已回復操作前狀態。"
+            );
+        }
 
         return result;
     };

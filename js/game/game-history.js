@@ -84,6 +84,16 @@ window.NIGHTROAD_HISTORY = (() => {
         }
 
         if (
+            state.gameStatus &&
+            state.gameStatus !== "ongoing"
+        ) {
+            return {
+                success: false,
+                message: "本局結局已成立，不能復原結束的遊戲。"
+            };
+        }
+
+        if (
             !Array.isArray(state.history) ||
             state.history.length === 0
         ) {
@@ -115,8 +125,25 @@ window.NIGHTROAD_HISTORY = (() => {
         // 建立完整的還原資料
         const restoredState = {
             ...previous,
-            history: remainingHistory
+            history: remainingHistory,
+            // 保留完整操作日誌，並把復原標記與狀態一併提交。
+            logs: Array.isArray(state.logs)
+                ? state.logs.slice()
+                : []
         };
+
+        restoredState.logs.push({
+            message: "主持人撤銷上一個操作。",
+            time: new Date().toLocaleTimeString("zh-TW", {
+                hour: "2-digit",
+                minute: "2-digit",
+                second: "2-digit"
+            })
+        });
+
+        if (restoredState.logs.length > MAX_LOGS) {
+            restoredState.logs.shift();
+        }
 
         // 使用 STATE.set 統一還原遊戲狀態
         const restored = window.NIGHTROAD_STATE.set(
@@ -140,7 +167,7 @@ window.NIGHTROAD_HISTORY = (() => {
        新增遊戲紀錄
     ========================================== */
 
-    function log(message) {
+    function log(message, options = {}) {
         const state = window.NIGHTROAD_STATE.get();
 
         if (!state) {
@@ -165,6 +192,10 @@ window.NIGHTROAD_HISTORY = (() => {
         // 限制遊戲紀錄數量
         if (state.logs.length > MAX_LOGS) {
             state.logs.shift();
+        }
+
+        if (options.deferSave === true) {
+            return true;
         }
 
         // 確認紀錄是否成功儲存

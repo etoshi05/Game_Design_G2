@@ -78,6 +78,12 @@
         </div>
       </div>
 
+      <section class="host-panel game-ending-panel" id="endingPanel" hidden aria-live="polite">
+        <div class="eyebrow">GAME RESULT</div>
+        <h2 id="endingTitle"></h2>
+        <p id="endingDescription"></p>
+      </section>
+
       <!-- =================================
            第一區：遊戲準備
       ================================== -->
@@ -128,19 +134,19 @@
         <div class="rule-count-grid">
           <div class="rule-count-card true-count">
               <span>真規則</span>
-              <strong>3</strong>
+              <strong data-rule-count="true">0</strong>
               <small>張</small>
           </div>
 
           <div class="rule-count-card false-count">
               <span>假規則</span>
-              <strong>4</strong>
+              <strong data-rule-count="false">0</strong>
               <small>張</small>
           </div>
 
           <div class="rule-count-card conditional-count">
               <span>條件規則</span>
-              <strong>3</strong>
+              <strong data-rule-count="conditional">0</strong>
               <small>張</small>
           </div>
       </div>

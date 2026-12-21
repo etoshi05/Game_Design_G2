@@ -37,6 +37,9 @@
             roundPanel: $("roundPanel"),
             logPanel: $("logPanel"),
             bottomControls: $("bottomControls"),
+            endingPanel: $("endingPanel"),
+            endingTitle: $("endingTitle"),
+            endingDescription: $("endingDescription"),
 
             ruleSummary: $("ruleSummary"),
             ruleList: $("ruleList"),
@@ -357,6 +360,11 @@
             return;
         }
 
+        P.queueLog("遊戲開始，本局隱藏規則已隨機分配。");
+        P.queueLog(`本局共有 ${P.gameData.playerCount} 位玩家。`);
+        P.queueLog("所有玩家初始精神值為 4 點。");
+        P.queueLog("心理干擾系統已初始化。");
+
         if (!P.save()) {
             P.STATE.clear();
             P.gameData = null;
@@ -372,22 +380,6 @@
 
         P.showGamePanels();
 
-        P.addLog(
-            "遊戲開始，本局隱藏規則已隨機分配。"
-        );
-
-        P.addLog(
-            `本局共有 ${P.gameData.playerCount} 位玩家。`
-        );
-
-        P.addLog(
-            "所有玩家初始精神值為 4 點。"
-        );
-
-        P.addLog(
-            "心理干擾系統已初始化。"
-        );
-
         P.renderAll();
     };
 
@@ -402,7 +394,12 @@
             P.hideExtraDiscussion();
         }
 
-        P.STATE.clear();
+        if (P.STATE.clear() === false) {
+            P.showInlineMessage(
+                "無法清除目前遊戲存檔，重新開始失敗。"
+            );
+            return;
+        }
 
         P.gameData = null;
         P.pendingAction = null;
@@ -419,6 +416,10 @@
         P.setVisible(el.roundPanel, false);
         P.setVisible(el.logPanel, false);
         P.setVisible(el.bottomControls, false);
+        P.setVisible(el.endingPanel, false);
+
+        el.endingTitle.textContent = "";
+        el.endingDescription.textContent = "";
 
         el.playerCount.value = "5";
 

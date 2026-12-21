@@ -40,11 +40,27 @@
             );
         }
 
-        const types = E.shuffle([
-            "true", "true", "true",
-            "false", "false", "false", "false",
-            "conditional", "conditional", "conditional"
-        ]);
+        const counts = window.NIGHTROAD_PLAY?.RULE_COUNTS;
+        const countKeys = ["true", "false", "conditional"];
+
+        if (
+            !counts ||
+            countKeys.some(key =>
+                !Number.isInteger(counts[key]) || counts[key] < 0
+            ) ||
+            countKeys.reduce((total, key) => total + counts[key], 0) !== ruleCards.length
+        ) {
+            return E.result(
+                false,
+                "規則數量設定無效，必須是非負整數且總數須等於規則卡數量。"
+            );
+        }
+
+        const types = E.shuffle(
+            countKeys.flatMap(type =>
+                Array(counts[type]).fill(type)
+            )
+        );
 
         const cards = E.shuffle(ruleCards);
         const conditions = E.shuffle(conditionalTemplates);
@@ -116,8 +132,12 @@
         state.hiddenRules = generated.rules;
         state.verifiedRules = [];
 
-        E.saveState();
-        E.addLog("本局 10 張隱藏規則已重新隨機分配。");
+        if (!E.commit("本局 10 張隱藏規則已重新隨機分配。")) {
+            return E.result(
+                false,
+                "隱藏規則儲存失敗，已回復操作前狀態。"
+            );
+        }
 
         return E.result(
             true,
@@ -395,8 +415,6 @@
             }
         }
 
-        E.saveState();
-
         const message = valid
             ? `規則「${rule.name}」驗證成功！`
             : `規則「${rule.name}」驗證失敗。`;
@@ -405,7 +423,15 @@
             ? "記錄者使用交叉比對，保留了規則證據卡。"
             : `已消耗規則證據卡：${evidence.name}`;
 
-        E.addLog(`${message}${abilityMessage}`);
+        if (
+            context.skipSave !== true &&
+            !E.commit(`${message}${abilityMessage}`)
+        ) {
+            return E.result(
+                false,
+                "規則驗證儲存失敗，已回復操作前狀態。"
+            );
+        }
 
         return E.result(
             true,

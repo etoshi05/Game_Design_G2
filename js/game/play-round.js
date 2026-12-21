@@ -117,6 +117,8 @@
             return;
         }
 
+        if (P.rejectEndedGameAction()) return;
+
         if (P.pendingAction) {
             P.showInlineMessage(
                 "請先完成目前玩家的卡牌選擇及確認。"
@@ -252,6 +254,11 @@
             return;
         }
 
+        if (P.gameData.gameStatus !== "ongoing") {
+            P.showInlineMessage("本局已結束，不能再推進回合。");
+            return;
+        }
+
         // 心理干擾尚未完成時不可進入下一回合
         if (P.gameData.pendingMentalPlayerId) {
             P.showInlineMessage(
@@ -355,6 +362,8 @@
             eventPicker.innerHTML = "";
         }
 
+        P.queueLog(`進入第 ${P.gameData.currentRound} 回合，上一回合心理干擾卡已歸還牌庫。`);
+
         // 儲存新回合初始狀態
         if (!P.save()) {
             P.STATE.set(stateBefore);
@@ -368,10 +377,6 @@
         }
 
         P.renderAll();
-
-        P.addLog(
-            `進入第 ${P.gameData.currentRound} 回合，上一回合心理干擾卡已歸還牌庫。`
-        );
 
         // 檢查新回合所有玩家的精神值
         if (
@@ -400,6 +405,8 @@
         if (!P.gameData) {
             return;
         }
+
+        if (P.rejectEndedGameAction()) return;
         // 心理干擾尚未完成時，不可返回上一回合
         if (P.gameData.pendingMentalPlayerId) {
             P.showInlineMessage(
@@ -452,6 +459,8 @@
             eventPicker.innerHTML = "";
         }
 
+        P.queueLog(`返回第 ${P.gameData.currentRound} 回合。`);
+
         if (!P.save()) {
             P.STATE.set(stateBefore);
             P.gameData = P.STATE.get();
@@ -465,9 +474,6 @@
 
         P.renderAll();
 
-        P.addLog(
-            `返回第 ${P.gameData.currentRound} 回合。`
-        );
     };
 
 
@@ -480,24 +486,43 @@
             return;
         }
 
-        const result = P.EFFECTS.checkEscapeConditions();
+        const result = P.EFFECTS.resolveGameEnding("deadline");
 
         if (!result || !result.success) {
-            const missing = result?.missing || [];
-
             P.showInlineMessage(
-                "第六回合已結束，目前尚未達成逃離條件：\n\n" +
-                missing
-                    .map(item => "・" + item)
-                    .join("\n")
+                result?.message || "無法判定本局結局。"
             );
-
             return;
         }
 
+        P.gameData = P.STATE.get();
+        if (!result.alreadyEnded) {
+            if (!P.queueLog(result.message)) {
+                P.gameData = P.STATE.get();
+                P.renderAll();
+                P.showInlineMessage("結局紀錄無法建立，遊戲狀態未變更。", "error");
+                return;
+            }
+        }
+
+        if (!P.save()) {
+            P.gameData = P.STATE.get();
+            P.renderAll();
+            P.showInlineMessage("結局存檔失敗，已還原操作前狀態。", "error");
+            return;
+        }
+
+        P.renderAll();
+
+        const endingMessages = {
+            escape: "全隊已完成正式逃離。結局：成功逃離。",
+            truth: "全隊已完成正式逃離並取得真相線索。結局：揭開真相。",
+            failed: "第六回合結束時並非全體玩家都已完成正式逃離。結局：未能逃離。"
+        };
+
         P.showInlineMessage(
-            "目前已符合基本逃離條件！\n\n請主持人確認玩家是否執行正式逃離行動，以及是否達成隱藏結局條件。",
-            "success"
+            endingMessages[result.endingType] || result.message,
+            result.gameStatus === "won" ? "success" : "error"
         );
     };
 
@@ -507,6 +532,8 @@
     ========================================== */
 
     P.undoLastAction = function () {
+        if (P.rejectEndedGameAction()) return;
+
         // 心理干擾尚未完成時，不可撤銷操作
         if (P.gameData?.pendingMentalPlayerId) {
             P.showInlineMessage(
@@ -536,9 +563,6 @@
 
         P.renderAll();
 
-        P.addLog(
-            "主持人撤銷上一個操作。"
-        );
     };
 
 
@@ -580,7 +604,7 @@
         const pendingPlayerId =
             P.gameData.pendingMentalPlayerId;
 
-        if (pendingPlayerId) {
+        if (pendingPlayerId && !P.isGameEnded()) {
             const player = P.STATE.getPlayer(pendingPlayerId);
 
             if (player) {

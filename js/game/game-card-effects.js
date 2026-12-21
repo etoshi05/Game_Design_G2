@@ -34,7 +34,8 @@
         "collectClue",
         "collectEscapeClue",
         "collectExitToken",
-        "checkEscapeConditions"
+        "checkEscapeConditions",
+        "resolveGameEnding"
     ];
 
     const missingEffects = requiredEffects.filter(
@@ -81,7 +82,8 @@
         collectExitToken: E.collectExitToken,
 
         // 逃生條件
-        checkEscapeConditions: E.checkEscapeConditions
+        checkEscapeConditions: E.checkEscapeConditions,
+        resolveGameEnding: E.resolveGameEnding
     };
 
     console.log("NIGHT ROAD 卡牌效果系統載入完成。");

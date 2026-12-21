@@ -190,6 +190,13 @@
                 cardId: card.id
             });
 
+            const abilityLog = `守夜人使用預知能力，查看事件卡 ${card.id}，並將卡牌放回原位。`;
+            if (!P.queueLog(abilityLog)) {
+                P.gameData = P.STATE.get();
+                P.showInlineMessage("預知能力紀錄無法建立，操作未完成。", "error");
+                return;
+            }
+
 
             // 更新遊戲狀態
             P.gameData = P.STATE.get();
@@ -207,11 +214,6 @@
                 return;
             }
 
-
-            // 記錄遊戲紀錄
-            P.addLog(
-                `守夜人使用預知能力，查看事件卡 ${card.id}，並將卡牌放回原位。`
-            );
 
             P.showInlineMessage(
                 `守夜人已使用預知能力，查看的事件卡為：${card.id}。`
@@ -245,6 +247,8 @@
             return;
         }
 
+        if (P.rejectEndedGameAction()) return;
+
         if (P.gameData.usedEvents.includes(card.id)) {
             P.showInlineMessage(
                 "這張事件卡本局已經使用過，請選擇其他卡牌。"
@@ -277,6 +281,9 @@
 
         P.gameData.currentPhase = "discussion";
 
+        P.queueLog(`第 ${P.gameData.currentRound} 回合抽取事件卡：${card.id}。`);
+        P.queueLog("事件卡確認完成，自動進入討論階段。");
+
 
         // 儲存遊戲
         if (!P.save()) {
@@ -303,15 +310,6 @@
             );
         }
 
-
-        // 記錄遊戲紀錄
-        P.addLog(
-            `第 ${P.gameData.currentRound} 回合抽取事件卡：${card.id}。`
-        );
-
-        P.addLog(
-            "事件卡確認完成，自動進入討論階段。"
-        );
 
 
         // 更新畫面

@@ -100,21 +100,24 @@
             case "item":
                 actionResult = E.collectItem(
                     playerId,
-                    effect.itemId || card.id
+                    effect.itemId || card.id,
+                    { skipCommit: true }
                 );
                 break;
 
             case "clue":
                 actionResult = E.collectClue(
                     playerId,
-                    effect.clueId || card.id
+                    effect.clueId || card.id,
+                    { skipCommit: true }
                 );
                 break;
 
             case "escape-clue":
                 actionResult = E.collectEscapeClue(
                     playerId,
-                    effect.clueId || card.id
+                    effect.clueId || card.id,
+                    { skipCommit: true }
                 );
                 break;
 
@@ -156,7 +159,12 @@
         }
 
         // 儲存遊戲狀態
-        const saved = E.saveState();
+        const logMessage =
+            `執行卡牌 ${card.id}：${card.name}｜${actionResult.message}`;
+
+        const saved = context.skipSave === true
+            ? E.addLog(logMessage, { deferSave: true })
+            : E.commit(logMessage);
 
         if (saved === false) {
             if (context.skipSnapshot !== true) {
@@ -172,10 +180,6 @@
                 "卡牌效果儲存失敗，已嘗試還原原本狀態。"
             );
         }
-
-        E.addLog(
-            `執行卡牌 ${card.id}：${card.name}｜${actionResult.message}`
-        );
 
         return E.result(
             true,

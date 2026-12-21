@@ -57,7 +57,7 @@
     /* ---------- 儲存計時器 ---------- */
 
     function saveTimer() {
-        P.save();
+        return P.save();
     }
 
 
@@ -68,6 +68,21 @@
             clearInterval(timerInterval);
             timerInterval = null;
         }
+    }
+
+    function runCountdownInterval(timer) {
+        stopInterval();
+        timerInterval = setInterval(() => {
+            const currentRemaining = getRemaining(timer);
+
+            if (currentRemaining <= 0) {
+                finishExtraDiscussion();
+                return;
+            }
+
+            updateDisplay();
+        }, 250);
+        updateDisplay();
     }
 
 
@@ -134,12 +149,15 @@
 
         // 清除額外討論狀態
         P.gameData.extraDiscussion = null;
-
-        saveTimer();
-
-        P.addLog(
-            "舊式懷錶的額外討論時間結束。"
-        );
+        P.queueLog("舊式懷錶的額外討論時間結束。");
+        if (!saveTimer()) {
+            P.gameData = P.STATE.get();
+            const restoredTimer = getTimer();
+            if (restoredTimer?.running) runCountdownInterval(restoredTimer);
+            P.renderAll();
+            P.showInlineMessage("額外討論結束狀態儲存失敗，已還原。", "error");
+            return;
+        }
 
         // 移除額外討論計時器視窗
         P.hideExtraDiscussion();
@@ -184,22 +202,15 @@
         timer.endsAt =
             Date.now() + remaining * 1000;
 
-        saveTimer();
+        if (!saveTimer()) {
+            P.gameData = P.STATE.get();
+            P.showInlineMessage("額外討論計時器儲存失敗，已還原。", "error");
+            const restoredTimer = getTimer();
+            if (restoredTimer?.running) runCountdownInterval(restoredTimer);
+            return;
+        }
 
-        stopInterval();
-
-        timerInterval = setInterval(() => {
-            const currentRemaining = getRemaining(timer);
-
-            if (currentRemaining <= 0) {
-                finishExtraDiscussion();
-                return;
-            }
-
-            updateDisplay();
-        }, 250);
-
-        updateDisplay();
+        runCountdownInterval(timer);
     }
 
 
@@ -218,7 +229,13 @@
 
         stopInterval();
 
-        saveTimer();
+        if (!saveTimer()) {
+            P.gameData = P.STATE.get();
+            P.showInlineMessage("額外討論計時器儲存失敗，已還原。", "error");
+            const restoredTimer = getTimer();
+            if (restoredTimer?.running) runCountdownInterval(restoredTimer);
+            return;
+        }
         updateDisplay();
     }
 
@@ -259,7 +276,13 @@
         timer.endsAt =
             Date.now() + duration * 1000;
 
-        saveTimer();
+        if (!saveTimer()) {
+            P.gameData = P.STATE.get();
+            P.showInlineMessage("額外討論計時器儲存失敗，已還原。", "error");
+            const restoredTimer = getTimer();
+            if (restoredTimer?.running) runCountdownInterval(restoredTimer);
+            return;
+        }
 
         updateDisplay();
 
@@ -377,8 +400,9 @@
     P.startExtraDiscussion = function (minutes = 3) {
         if (!P.gameData) return;
 
-        // 避免重複啟動
         if (P.gameData.extraDiscussion) {
+            const timer = getTimer();
+            if (timer.running) runCountdownInterval(timer);
             return;
         }
 
@@ -391,12 +415,13 @@
             running: true,
             endsAt: Date.now() + duration * 1000
         };
-
-        saveTimer();
-
-        P.addLog(
-            `全隊立即進入額外規則討論，時間 ${duration / 60} 分鐘。`
-        );
+        P.queueLog(`全隊立即進入額外規則討論，時間 ${duration / 60} 分鐘。`);
+        if (!saveTimer()) {
+            P.gameData = P.STATE.get();
+            P.renderAll();
+            P.showInlineMessage("額外討論計時器儲存失敗，已還原操作前狀態。", "error");
+            return;
+        }
 
         P.renderAll();
     };

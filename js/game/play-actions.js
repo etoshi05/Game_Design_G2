@@ -55,9 +55,14 @@
     ========================================== */
 
     P.playerHasActed = function (player) {
-        if (!player || !Array.isArray(player.actions)) {
+        if (!player) {
             return false;
         }
+
+        // 已正式逃離的玩家不再參與後續回合行動。
+        if (player.escaped === true) return true;
+
+        if (!Array.isArray(player.actions)) return false;
 
         const nonTurnActions = [
             "使用道具",
@@ -134,6 +139,8 @@
 
         if (
             !player ||
+            player.escaped ||
+            P.isGameEnded() ||
             P.gameData?.currentPhase !== "action" ||
             P.getCurrentEventId() !== "EVENT-01" ||
             player.location !== "老屋" ||
@@ -225,6 +232,8 @@
 
         if (
             !player ||
+            player.escaped ||
+            P.isGameEnded() ||
             player.role !== "同行者" ||
             P.gameData?.currentPhase !== "action" ||
             player.specialAbility?.used
@@ -301,6 +310,15 @@
         });
 
         button.addEventListener("click", () => {
+            if (P.rejectEndedGameAction()) return;
+
+            const latestCompanion = P.STATE.getPlayer(currentPlayer.id);
+
+            if (!latestCompanion || latestCompanion.escaped) {
+                P.showInlineMessage("已逃離的玩家不能再使用角色能力。");
+                return;
+            }
+
             const targetPlayer = P.STATE.getPlayer(
                 select.value
             );
@@ -325,7 +343,6 @@
 
             P.gameData = P.STATE.get();
 
-            P.save();
             P.renderAll();
 
             const updatedPlayer = P.STATE.getPlayer(
@@ -357,6 +374,10 @@
             return;
         }
 
+        if (P.rejectEndedGameAction() || player.escaped) {
+            return;
+        }
+
         // 防止重複觸發調查流程
         if (P.pendingAction) {
             P.showInlineMessage(
@@ -381,6 +402,11 @@
 
         if (!currentPlayer) {
             P.showInlineMessage("找不到玩家資料。");
+            return;
+        }
+
+        if (currentPlayer.escaped) {
+            P.showInlineMessage("已逃離的玩家不能再執行事件行動。");
             return;
         }
 
@@ -423,8 +449,6 @@
             };
 
             P.gameData = P.STATE.get();
-
-            P.save();
 
             P.showPendingAction(
                 currentPlayer,
@@ -470,14 +494,15 @@
                 choice: "keepDoorClosed"
             });
 
-            P.gameData = P.STATE.get();
-
-            P.save();
-
             const message =
                 `${latestPlayer.name} 選擇不開門，沒有受到精神值懲罰，也沒有取得卡牌。`;
-
-            P.addLog(message);
+            P.gameData = P.STATE.get();
+            if (!P.queueLog(message) || !P.save()) {
+                P.gameData = P.STATE.get();
+                P.renderAll();
+                P.showInlineMessage("事件行動儲存失敗，已還原操作前狀態。", "error");
+                return;
+            }
 
             P.el.actionResult.textContent =
                 `${message} 本回合行動已消耗。`;
@@ -498,6 +523,8 @@
     ========================================== */
 
     P.cancelEvent01Investigation = function () {
+        if (P.rejectEndedGameAction()) return;
+
         if (P.pendingAction?.type !== "event01-investigate") {
             P.showInlineMessage(
                 "目前沒有待取消的三次敲門調查。"
@@ -571,6 +598,8 @@
         if (!P.gameData || P.processing) {
             return;
         }
+
+        if (P.rejectEndedGameAction()) return;
         // 心理干擾尚未處理完，不可開始其他玩家行動
         if (P.gameData.pendingMentalPlayerId) {
             P.showInlineMessage(
@@ -598,6 +627,12 @@
         const player = P.getActivePlayer();
 
         if (!player) {
+            return;
+        }
+
+        if (player.escaped) {
+            P.showInlineMessage("已逃離的玩家不能再執行一般行動。");
+            P.selectNextPlayer();
             return;
         }
 
@@ -694,9 +729,12 @@
                 action: "休息"
             });
 
-            P.save();
-
-            P.addLog(P.el.actionResult.textContent);
+            if (!P.queueLog(P.el.actionResult.textContent) || !P.save()) {
+                P.gameData = P.STATE.get();
+                P.renderAll();
+                P.showInlineMessage("休息結果儲存失敗，已還原操作前狀態。", "error");
+                return;
+            }
 
             P.renderPlayers();
 
@@ -798,39 +836,37 @@
         if (nextIndex !== -1) {
             const nextPlayer = P.gameData.players[nextIndex];
 
-            // 先更新畫面
+            if (!P.queueLog(`自動切換至 ${nextPlayer.name}。`) || !P.save()) {
+                P.gameData = P.STATE.get();
+                P.renderAll();
+                P.showInlineMessage("玩家切換儲存失敗，已還原操作前狀態。", "error");
+                return;
+            }
+
             P.renderPlayers();
             P.renderInventory();
             P.renderPhase();
-
-            // 最後才指定下一位玩家，避免重新渲染覆蓋選擇
             P.el.activePlayer.value = String(nextIndex);
-
-            // 更新下一位玩家的行動選項
             P.renderEventActionOptions(nextPlayer);
             P.renderCompanionAbilityOptions(nextPlayer);
-
             P.el.actionResult.textContent =
                 `${player.name} 已完成行動。下一位是 ${nextPlayer.name}（${nextPlayer.role}）。`;
-
-            P.addLog(`自動切換至 ${nextPlayer.name}。`);
 
         } else {
             // 所有人完成行動，進入結算
             P.gameData.currentPhase = "settlement";
 
-            P.save();
-            P.renderAll();
+            if (!P.queueLog(`第 ${P.gameData.currentRound} 回合所有玩家已完成行動，進入結算階段。`) || !P.save()) {
+                P.gameData = P.STATE.get();
+                P.renderAll();
+                P.showInlineMessage("階段切換儲存失敗，已還原操作前狀態。", "error");
+                return;
+            }
 
+            P.renderAll();
             P.el.actionResult.textContent =
                 "所有玩家都已完成本回合行動，系統自動進入結算階段。";
-
-            P.addLog(
-                `第 ${P.gameData.currentRound} 回合所有玩家已完成行動，進入結算階段。`
-            );
         }
-
-        P.save();
     };
 
 
@@ -875,6 +911,8 @@
         if (!P.gameData || !player) {
             return;
         }
+
+        if (P.rejectEndedGameAction()) return;
 
         // 取得最新玩家資料
         const currentPlayer = P.STATE.getPlayer(player.id);
@@ -943,38 +981,33 @@
         // 同步取得最新遊戲狀態
         P.gameData = P.STATE.get();
 
-        // 檢查隱藏結局
-        const legendClues = Array.isArray(P.gameData.legendClues)
-            ? P.gameData.legendClues
-            : [];
+        const endingResult = P.EFFECTS.resolveGameEnding("escape");
 
-        const hasClue11 = legendClues.includes("CLUE-11");
-
-        const hasClue12 = legendClues.includes("CLUE-12");
-
-        if (
-            hasClue11 &&
-            hasClue12 &&
-            !P.gameData.hiddenEndingUnlocked
-        ) {
-            P.gameData.hiddenEndingUnlocked = true;
-
-            P.addLog(
-                "隱藏結局解鎖：玩家收集了被遺忘的名字與最後一頁，並成功逃生。"
-            );
+        if (!endingResult.success) {
+            P.showInlineMessage(endingResult.message);
+            return;
         }
 
-        P.save();
+        P.gameData = P.STATE.get();
 
-        P.addLog(
-            `${currentPlayer.name} 執行正式逃離行動。`
-        );
+        const escapeLogQueued = P.queueLog(`${currentPlayer.name} 執行正式逃離行動。`);
+        const endingLogQueued = !endingResult.ended || endingResult.alreadyEnded
+            ? true
+            : P.queueLog(endingResult.message);
+        if (!escapeLogQueued || !endingLogQueued || !P.save()) {
+            P.gameData = P.STATE.get();
+            P.renderAll();
+            P.showInlineMessage("逃離結果儲存失敗，已還原操作前狀態。", "error");
+            return;
+        }
 
         // 顯示逃生結果
-        if (P.gameData.hiddenEndingUnlocked) {
+        if (endingResult.ended && endingResult.endingType === "truth") {
             P.showInlineMessage(
-                `${currentPlayer.name} 成功逃離！\n\n已解鎖隱藏結局！`
+                "全隊成功逃離，並揭開真相！"
             );
+        } else if (endingResult.ended) {
+            P.showInlineMessage("全隊成功逃離！");
         } else {
             P.showInlineMessage(
                 `${currentPlayer.name} 成功逃離！`

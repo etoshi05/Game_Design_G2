@@ -206,8 +206,12 @@
             `${companion.name} 使用「互相扶持」，` +
             `${target.name} 恢復 1 點精神值。`;
 
-        E.saveState();
-        E.addLog(message);
+        if (!E.commit(message)) {
+            return E.result(
+                false,
+                "角色能力儲存失敗，已回復操作前狀態。"
+            );
+        }
 
         return E.result(
             true,
