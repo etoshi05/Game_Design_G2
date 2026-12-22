@@ -948,6 +948,8 @@
         }
 
         // 確認資料正確後，才建立操作前快照
+        const stateBefore = JSON.parse(JSON.stringify(P.gameData));
+
         if (!P.HISTORY.snapshot()) {
             P.showInlineMessage(
                 "無法保存目前遊戲紀錄，請稍後再試。"
@@ -976,11 +978,27 @@
 
         P.gameData = P.STATE.get();
 
+        let event12Result = { success: true, handled: false };
+        if (endingResult.ended && endingResult.gameStatus === "won") {
+            event12Result = P.resolveEvent12AtRoundEnd();
+            if (!event12Result.success) {
+                P.STATE.set(stateBefore);
+                P.gameData = P.STATE.get();
+                P.renderAll();
+                P.showInlineMessage(event12Result.message || "EVENT-12 結算失敗，狀態已還原。", "error");
+                return;
+            }
+        }
+
         const escapeLogQueued = P.queueLog(`${currentPlayer.name} 執行正式逃離行動。`);
         const endingLogQueued = !endingResult.ended || endingResult.alreadyEnded
             ? true
             : P.queueLog(endingResult.message);
-        if (!escapeLogQueued || !endingLogQueued || !P.save()) {
+        const event12LogQueued = !event12Result.handled || P.queueLog(event12Result.message);
+        if (!escapeLogQueued || !endingLogQueued || !event12LogQueued || !P.save()) {
+            if (event12Result.handled) {
+                P.STATE.set(stateBefore);
+            }
             P.gameData = P.STATE.get();
             P.renderAll();
             P.showInlineMessage("逃離結果儲存失敗，已還原操作前狀態。", "error");

@@ -17,6 +17,22 @@
 
     const P = window.NIGHTROAD_PLAY;
 
+    P.resolveEvent12AtRoundEnd = function () {
+        const session = P.gameData?.eventResolution;
+        if (
+            P.getCurrentEventId?.() !== "EVENT-12" ||
+            session?.eventId !== "EVENT-12" ||
+            session.status === "completed"
+        ) {
+            return { success: true, handled: false };
+        }
+
+        return P.EFFECTS.dispatchEvent("roundEnd", {
+            skipSnapshot: true,
+            deferSave: true
+        });
+    };
+
 
     /* ==========================================
        確保動態卡牌容器存在
@@ -336,6 +352,22 @@
         }
 
         // 先記錄上一回合結束時，每位玩家的最後位置
+        const event12Result = P.resolveEvent12AtRoundEnd();
+        if (!event12Result.success) {
+            P.STATE.set(stateBefore);
+            P.gameData = P.STATE.get();
+            P.renderAll();
+            P.showInlineMessage(event12Result.message || "EVENT-12 結算失敗，狀態已還原。", "error");
+            return;
+        }
+        if (event12Result.handled && !P.queueLog(event12Result.message)) {
+            P.STATE.set(stateBefore);
+            P.gameData = P.STATE.get();
+            P.renderAll();
+            P.showInlineMessage("EVENT-12 結算紀錄無法保存，狀態已還原。", "error");
+            return;
+        }
+
         P.gameData.players.forEach(player => {
             player.previousRoundLocation = player.location || null;
             player.previousRoundLocationRound = P.gameData.currentRound;
@@ -496,6 +528,8 @@
             return;
         }
 
+        const stateBefore = JSON.parse(JSON.stringify(P.gameData));
+
         const result = P.EFFECTS.resolveGameEnding("deadline");
 
         if (!result || !result.success) {
@@ -506,16 +540,37 @@
         }
 
         P.gameData = P.STATE.get();
+        const event12Result = P.resolveEvent12AtRoundEnd();
+        if (!event12Result.success) {
+            P.STATE.set(stateBefore);
+            P.gameData = P.STATE.get();
+            P.renderAll();
+            P.showInlineMessage(event12Result.message || "EVENT-12 結算失敗，狀態已還原。", "error");
+            return;
+        }
         if (!result.alreadyEnded) {
             if (!P.queueLog(result.message)) {
+                if (event12Result.handled) {
+                    P.STATE.set(stateBefore);
+                }
                 P.gameData = P.STATE.get();
                 P.renderAll();
                 P.showInlineMessage("結局紀錄無法建立，遊戲狀態未變更。", "error");
                 return;
             }
         }
+        if (event12Result.handled && !P.queueLog(event12Result.message)) {
+            P.STATE.set(stateBefore);
+            P.gameData = P.STATE.get();
+            P.renderAll();
+            P.showInlineMessage("EVENT-12 結算紀錄無法保存，狀態已還原。", "error");
+            return;
+        }
 
         if (!P.save()) {
+            if (event12Result.handled) {
+                P.STATE.set(stateBefore);
+            }
             P.gameData = P.STATE.get();
             P.renderAll();
             P.showInlineMessage("結局存檔失敗，已還原操作前狀態。", "error");

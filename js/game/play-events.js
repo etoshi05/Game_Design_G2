@@ -363,6 +363,25 @@
             if (P.el?.eventDescription) P.el.eventDescription.textContent = currentCard.description;
         }
 
+        const appendEvent11PublicClues = panel => {
+            if (session.eventId !== "EVENT-11" || !Array.isArray(session.event11PublicClues)) return;
+            const publicList = P.makeElement("div", "event11-public-clues");
+            publicList.dataset.event11Public = "true";
+            publicList.appendChild(P.makeElement("h4", "", "公開線索卡名稱"));
+            session.event11PublicClues.forEach(entry => {
+                const row = P.makeElement("p", "event11-public-player");
+                row.dataset.playerId = String(entry.playerId);
+                const names = Array.isArray(entry.clues)
+                    ? entry.clues.map(clue => clue.name).filter(Boolean)
+                    : [];
+                row.textContent = names.length
+                    ? `${entry.playerName}：${names.join("、")}`
+                    : `${entry.playerName}：目前沒有持有線索卡`;
+                publicList.appendChild(row);
+            });
+            panel.appendChild(publicList);
+        };
+
         if (session.status === "completed") {
             P.pendingAction = null;
             container.hidden = false;
@@ -373,6 +392,7 @@
                 P.makeElement("h3", "", `${card?.name || session.eventId}｜事件結算完成`),
                 P.makeElement("p", "", session.resultSummary || "事件效果已完成。")
             );
+            appendEvent11PublicClues(panel);
             container.appendChild(panel);
             return;
         }
@@ -384,6 +404,15 @@
         if (!player) {
             P.showInlineMessage("事件待處理玩家資料不存在，請檢查存檔。");
             return;
+        }
+
+        if (session.eventId === "EVENT-11" && session.queueKind === "mental-card") {
+            container.hidden = false;
+            container.innerHTML = "";
+            const panel = P.makeElement("div", "card-picker");
+            panel.appendChild(P.makeElement("h3", "", "EVENT-11 公開結果"));
+            appendEvent11PublicClues(panel);
+            container.appendChild(panel);
         }
 
         if (session.queueKind === "mental-card") {
@@ -417,6 +446,61 @@
                 "",
                 `RULE-01 驗證狀態：已驗證｜請主持人依玩家實際行為判斷 ${player.name} 是否遵守。`
             ));
+        }
+
+        if (session.eventId === "EVENT-10") {
+            const hostJudgment = typeof session.event10Judgment !== "boolean";
+            const select = P.makeElement("select", "setup-field-select");
+            select.dataset.event10Select = hostJudgment ? "judgment" : "player-choice";
+            const placeholder = P.makeElement("option", "", hostJudgment
+                ? "請選擇本次事件判定"
+                : "請選擇玩家行動");
+            placeholder.value = "";
+            select.appendChild(placeholder);
+            session.choiceOptions.forEach(option => {
+                const value = typeof option === "object" ? option.value : option;
+                const label = typeof option === "object"
+                    ? option.label || option.value
+                    : option;
+                const element = P.makeElement("option", "", String(label));
+                element.value = String(value);
+                select.appendChild(element);
+            });
+
+            const confirm = P.makeElement("button", "primary-btn", "確認選擇");
+            confirm.type = "button";
+            confirm.dataset.event10Confirm = hostJudgment ? "judgment" : "player-choice";
+            confirm.disabled = session.choiceOptions.length === 0;
+            select.addEventListener("change", () => {
+                confirm.disabled = !select.value;
+            });
+            confirm.addEventListener("click", () => {
+                if (P.rejectEndedGameAction()) return;
+                const result = P.EFFECTS.submitEventChoice(playerId, select.value);
+                P.gameData = P.STATE.get();
+                if (!result.success) {
+                    P.showInlineMessage(result.message);
+                    return;
+                }
+                P.pendingAction = null;
+                P.renderAll();
+                P.renderEventResolution();
+            });
+
+            if (hostJudgment) {
+                panel.dataset.event10Stage = "host-judgment";
+                panel.querySelector("h3").textContent = "主持人判定 EVENT-10";
+                panel.append(
+                    P.makeElement("p", "", "此判定只用於本次事件，不會改變 RULE-10 的驗證狀態。"),
+                    select,
+                    confirm
+                );
+            } else {
+                panel.dataset.event10Stage = "player-choice";
+                panel.append(select, confirm);
+            }
+            container.appendChild(panel);
+            return;
         }
 
         if (session.eventId === "EVENT-01") {

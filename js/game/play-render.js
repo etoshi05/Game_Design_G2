@@ -117,6 +117,52 @@
 
         el.ruleList.innerHTML = "";
 
+        const formatConditionRule = condition => {
+            if (!condition || typeof condition !== "object") {
+                return "\u689d\u4ef6\u8cc7\u6599\u4e0d\u5b8c\u6574";
+            }
+
+            let triggerText;
+
+            switch (condition.type) {
+                case "player-sanity-lte":
+                    triggerText =
+                        `\u7cbe\u795e\u503c\u5c0f\u65bc\u6216\u7b49\u65bc ${condition.value} \u9ede\u6642\u751f\u6548`;
+                    break;
+
+                case "player-has-clue": {
+                    const clue = P.DATA?.clues?.find(
+                        card => card.id === condition.clueId
+                    );
+                    const clueName = condition.clueId === "CLUE-09"
+                        ? "\u300c\u88ab\u907a\u5fd8\u7684\u8eca\u7968\u300d"
+                        : clue?.name
+                            ? `\u300c${clue.name}\u300d`
+                        : "";
+                    triggerText =
+                        `\u53d6\u5f97 ${condition.clueId}${clueName} \u6642\u751f\u6548`;
+                    break;
+                }
+
+                case "all-escape-conditions-met":
+                    triggerText =
+                        "\u9054\u6210\u4e09\u9805\u9003\u812b\u689d\u4ef6\u6642\u751f\u6548";
+                    break;
+
+                default:
+                    triggerText = condition.description ||
+                        "\u689d\u4ef6\u985e\u578b\u5c1a\u672a\u8a2d\u5b9a";
+            }
+
+            const resultText = condition.result === true
+                ? "\u771f"
+                : condition.result === false
+                    ? "\u5047"
+                    : "\u5224\u5b9a\u7d50\u679c\u5c1a\u672a\u8a2d\u5b9a";
+
+            return `\u89f8\u767c\u689d\u4ef6\uff1a${triggerText}\uff1b\u7b26\u5408\u6642\u5224\u5b9a\u70ba${resultText}`;
+        };
+
         gameData.hiddenRules.forEach(rule => {
             const row = P.makeElement(
                 "div",
@@ -142,6 +188,17 @@
             );
 
             row.append(name, type);
+
+            if (rule.type === "conditional") {
+                row.appendChild(
+                    P.makeElement(
+                        "small",
+                        "rule-condition-details",
+                        formatConditionRule(rule.condition)
+                    )
+                );
+            }
+
             el.ruleList.appendChild(row);
         });
     };
@@ -683,6 +740,9 @@
             const savedEvent06PlayerId = gameData.eventResolution?.eventId === "EVENT-06"
                 ? gameData.eventResolution.choices?.event06SelectedPlayerId
                 : null;
+            const savedEvent09PlayerId = gameData.eventResolution?.eventId === "EVENT-09"
+                ? gameData.eventResolution.choices?.event09SelectedPlayerId
+                : null;
             const savedEvent06PlayerIndex = savedEvent06PlayerId == null
                 ? -1
                 : gameData.players.findIndex(player => Number(player.id) === Number(savedEvent06PlayerId));
@@ -701,6 +761,23 @@
                     if (savedPlayer.previousRoundLocation !== "山徑" || !savedCardStillEligible) {
                         P.showInlineMessage("EVENT-06 原先選擇的玩家或線索卡已不符合條件；請主持人確認並重新選擇，不會自動替換。", "error");
                     }
+                }
+            } else if (savedEvent09PlayerId != null) {
+                const savedEvent09PlayerIndex = gameData.players.findIndex(
+                    player => Number(player.id) === Number(savedEvent09PlayerId)
+                );
+                const savedEvent09Player = gameData.players[savedEvent09PlayerIndex];
+                const eligibleLocation = ["老屋", "舊檔案室"].includes(savedEvent09Player?.location);
+                const stillUnacted = savedEvent09Player && !P.playerHasActed(savedEvent09Player);
+
+                if (savedEvent09PlayerIndex >= 0 && eligibleLocation && stillUnacted && !savedEvent09Player.escaped) {
+                    el.activePlayer.value = String(savedEvent09PlayerIndex);
+                } else if (firstUnacted !== -1) {
+                    el.activePlayer.value = String(firstUnacted);
+                    P.showInlineMessage(
+                        "EVENT-09 原選擇的玩家已不符合探索條件，請重新選擇玩家。",
+                        "error"
+                    );
                 }
             } else if (firstUnacted !== -1) {
                 el.activePlayer.value = String(firstUnacted);

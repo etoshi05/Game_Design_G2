@@ -70,6 +70,39 @@
         };
     }
 
+    function persistEvent09Selection(selectedPlayer, selectedPlace, cardId) {
+        const session = P.gameData?.eventResolution;
+        if (
+            !selectedPlayer ||
+            !session ||
+            session.eventId !== "EVENT-09" ||
+            session.status === "completed"
+        ) {
+            return false;
+        }
+
+        const before = JSON.parse(JSON.stringify(P.gameData));
+        if (!session.choices || typeof session.choices !== "object") {
+            session.choices = {};
+        }
+        session.choices.event09SelectedPlayerId = selectedPlayer.id;
+        session.choices[`EVENT-09:${selectedPlayer.id}`] = {
+            playerId: selectedPlayer.id,
+            place: selectedPlace,
+            cardId: cardId || null
+        };
+
+        if (P.save()) return true;
+
+        P.STATE.set(before);
+        P.gameData = P.STATE.get();
+        P.showInlineMessage(
+            "EVENT-09 選擇未能儲存，已恢復上次成功儲存的選擇。",
+            "error"
+        );
+        return false;
+    }
+
     function getEvent06AvailableClues() {
         return P.EFFECTS.getEvent06CandidateClues();
     }
@@ -122,7 +155,7 @@
                 ? resolution?.choices?.[`EVENT-06:${player.id}`]?.cardId
                 : null;
             if (selectedCardId && !pool.some(card => card.id === selectedCardId)) {
-                P.showInlineMessage("EVENT-06 已保存的線索卡現在不符合候選條件（可能已取得或屬於規則證據）；請主持人明確重新選卡。", "error");
+                P.showInlineMessage("EVENT-06 已保存的線索卡現在不符合候選條件（可能已被取得或不再可用）；請主持人明確重新選卡。", "error");
                 return;
             }
         }
@@ -623,6 +656,9 @@
             if (isEvent06BonusEligible(player)) {
                 persistEvent06Selection(player, placeSelect.value, cardSelect.value);
             }
+            if (isEvent09Investigation) {
+                persistEvent09Selection(player, placeSelect.value, cardSelect.value);
+            }
         });
 
 
@@ -650,6 +686,9 @@
             showSelectedCard();
             if (isEvent06BonusEligible(player)) {
                 persistEvent06Selection(player, placeSelect.value, cardSelect.value);
+            }
+            if (isEvent09Investigation) {
+                persistEvent09Selection(player, placeSelect.value, cardSelect.value);
             }
         });
 
@@ -704,13 +743,47 @@
             }
         }
 
+        const event09Choices = P.gameData?.eventResolution?.eventId === "EVENT-09"
+            ? P.gameData.eventResolution.choices
+            : null;
+        const savedEvent09PlayerId = event09Choices?.event09SelectedPlayerId;
+        const savedEvent09Choice = Number(savedEvent09PlayerId) === Number(player.id)
+            ? event09Choices?.[`EVENT-09:${player.id}`] || null
+            : null;
+
         refreshCards();
         refreshEvent06BonusCards();
         if (savedEvent06Choice?.cardId) cardSelect.value = savedEvent06Choice.cardId;
 
+        let savedEvent09CardValid = true;
+        if (savedEvent09Choice?.place && Array.from(placeSelect.options).some(option => option.value === savedEvent09Choice.place)) {
+            placeSelect.value = savedEvent09Choice.place;
+        }
+        if (savedEvent09Choice?.cardId) {
+            const savedCardOptionExists = Array.from(cardSelect.options).some(
+                option => option.value === savedEvent09Choice.cardId
+            );
+            if (savedCardOptionExists) {
+                cardSelect.value = savedEvent09Choice.cardId;
+            } else {
+                savedEvent09CardValid = false;
+                P.showInlineMessage(
+                    "EVENT-09 原選擇的線索已不符合目前候選資格，請重新選擇。",
+                    "error"
+                );
+            }
+        }
+
         P.currentExplorationLocation = placeSelect.value;
 
         showSelectedCard();
+        if (isEvent09Investigation && !savedEvent09Choice) {
+            persistEvent09Selection(player, placeSelect.value, null);
+        }
+        if (isEvent09Investigation && savedEvent09Choice && !savedEvent09CardValid) {
+            cardSelect.value = "";
+            showSelectedCard();
+        }
 
 
         /* ==========================================

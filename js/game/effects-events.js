@@ -999,6 +999,200 @@
         });
     }
 
+    function registerEvent10() {
+        E.registerEventHandler("EVENT-10", (card, context) => {
+            const { state, session, choices } = context;
+            const rule = state.hiddenRules?.find(item => item.id === "RULE-10");
+            const verified = rule?.verified === true ||
+                state.verifiedRules?.includes("RULE-10");
+
+            // 已驗證的正式規則不受本次事件影響。
+            if (verified) {
+                return completeEventResult(
+                    "RULE-10 已驗證，EVENT-10 不執行效果。",
+                    true,
+                    state.players.map(player => player.id)
+                );
+            }
+
+            // 首先保存主持人對本次事件的真／假判定；不改動 RULE-10 資料。
+            if (typeof session.event10Judgment !== "boolean") {
+                const hostId = session.pendingPlayerIds[0] ?? state.players[0]?.id;
+                const judgment = choices?.[hostId];
+                if (judgment !== "true" && judgment !== "false") {
+                    return {
+                        success: true,
+                        waiting: true,
+                        playerIds: hostId == null ? [] : [hostId],
+                        prompt: "主持人請判定本次事件中的指引為真規則或假規則。此判定只用於 EVENT-10，不會驗證 RULE-10。",
+                        choices: [
+                            { value: "true", label: "真規則" },
+                            { value: "false", label: "假規則" }
+                        ],
+                        queueKind: "event-choice"
+                    };
+                }
+                session.event10Judgment = judgment === "true";
+            }
+
+            // 主持人判定保存後，所有玩家各自選擇是否跟隨。
+            const playerChoices = state.players.map(player => choices?.[player.id]);
+            if (playerChoices.some(choice => choice !== "follow" && choice !== "not-follow")) {
+                return {
+                    success: true,
+                    waiting: true,
+                    playerIds: state.players.map(player => player.id),
+                    prompt: "請逐位選擇是否跟隨陌生人的指引。",
+                    choices: [
+                        { value: "follow", label: "跟隨陌生人" },
+                        { value: "not-follow", label: "不跟隨" }
+                    ],
+                    queueKind: "event-choice"
+                };
+            }
+
+            const resultLines = [];
+            for (const player of state.players) {
+                const followed = choices[player.id] === "follow";
+                const violated = session.event10Judgment ? followed : !followed;
+                if (!violated) {
+                    resultLines.push(`${player.name}：未受影響。`);
+                    continue;
+                }
+                const sanity = E.applyEventSanityLoss(
+                    player.id,
+                    1,
+                    card.id,
+                    "EVENT-10 未依本次判定選擇指引",
+                    { skipSnapshot: true, skipSave: true, skipLog: true }
+                );
+                if (!sanity.success) return sanity;
+                resultLines.push(`${player.name}：精神 -${sanity.actualLoss}，目前 ${player.sanity}。`);
+            }
+
+            session.event10PlayerChoices = { ...choices };
+            return completeEventResult(
+                `${session.event10Judgment ? "主持人判定為真規則" : "主持人判定為假規則"}。${resultLines.join(" ")}`,
+                true,
+                state.players.map(player => player.id)
+            );
+        });
+    }
+
+    function registerEvent11() {
+        E.registerEventHandler("EVENT-11", (card, context) => {
+            const { state, session, trigger } = context;
+            if (trigger !== "onReveal") {
+                return E.result(false, "EVENT-11 只在事件卡翻開時處理。");
+            }
+
+            // 保存翻開當下的公開結果，之後續接時直接使用這份快照。
+            if (!Array.isArray(session.event11PublicClues)) {
+                session.event11PublicClues = state.players.map(player => {
+                    const clues = (Array.isArray(player.clues) ? player.clues : [])
+                        .map(clueId => E.DATA.find(clueId))
+                        .filter(clue =>
+                            clue?.category === "線索卡"
+                        )
+                        .map(clue => ({ id: clue.id, name: clue.name }));
+                    return {
+                        playerId: player.id,
+                        playerName: player.name,
+                        clues
+                    };
+                });
+            }
+
+            const eligiblePlayers = state.players.filter(player =>
+                Number.isFinite(Number(player.sanity)) &&
+                Number(player.sanity) <= 2
+            );
+            session.event11EligiblePlayerIds = eligiblePlayers.map(player => player.id);
+
+            const publicSummary = session.event11PublicClues
+                .map(entry => entry.clues.length
+                    ? `${entry.playerName} 公開線索卡名稱：${entry.clues.map(clue => clue.name).join("、")}。`
+                    : `${entry.playerName} 目前沒有持有線索卡。`)
+                .join(" ");
+
+            if (eligiblePlayers.length === 0) {
+                return completeEventResult(
+                    `${publicSummary} 沒有精神值低於或等於 2 點的玩家；EVENT-11 正常結束。`,
+                    true,
+                    state.players.map(player => player.id)
+                );
+            }
+
+            return {
+                success: true,
+                waiting: true,
+                playerIds: eligiblePlayers.map(player => player.id),
+                prompt: `${publicSummary} 接著由精神值低於或等於 2 點的玩家依序抽取並執行一張心理干擾卡。`,
+                choices: [],
+                queueKind: "mental-card",
+                summary: publicSummary
+            };
+        });
+    }
+
+    function registerEvent12() {
+        E.registerEventHandler("EVENT-12", (card, context) => {
+            const { state, session, trigger } = context;
+
+            if (trigger === "onReveal") {
+                session.event12Pending = true;
+                session.event12Resolved = false;
+                session.event12EffectApplied = false;
+                session.event12Skipped = false;
+                return completeEventResult(
+                    "EVENT-12 已記錄；效果將在本回合逃離判定完成後處理。",
+                    false,
+                    state.players.map(player => player.id)
+                );
+            }
+
+            if (trigger !== "roundEnd") {
+                return E.result(false, "EVENT-12 只在本回合結束時結算。");
+            }
+
+            if (!session.event12Pending) {
+                return E.result(false, "EVENT-12 尚未進入本回合結算。");
+            }
+
+            if (session.event12Resolved) {
+                return {
+                    ...completeEventResult("EVENT-12 已完成結算。", true, state.players.map(player => player.id)),
+                    eventComplete: true
+                };
+            }
+
+            if (state.gameStatus === "won") {
+                session.event12Resolved = true;
+                session.event12Skipped = true;
+                session.event12EffectApplied = false;
+                session.event12Outcome = "escaped";
+                return {
+                    ...completeEventResult("全隊已成功逃離；EVENT-12 不扣除精神值。", true, state.players.map(player => player.id)),
+                    eventComplete: true
+                };
+            }
+
+            for (const player of state.players) {
+                const sanity = Number(player.sanity);
+                player.sanity = Math.max(0, (Number.isFinite(sanity) ? sanity : 0) - 1);
+            }
+
+            session.event12Resolved = true;
+            session.event12Skipped = false;
+            session.event12EffectApplied = true;
+            session.event12Outcome = "countdown";
+            return {
+                ...completeEventResult("本回合全隊未成功逃離；所有玩家精神值各減少 1 點（最低為 0）。", true, state.players.map(player => player.id)),
+                eventComplete: true
+            };
+        });
+    }
+
     function registerEvent05() {
         E.registerEventHandler("EVENT-05", (card, context) => {
             const { state, session, choices } = context;
@@ -1095,9 +1289,7 @@
     }
 
     function event06CluePool(state) {
-        return availableClueCards(state).filter(card =>
-            card.clueType !== "rule-evidence"
-        );
+        return availableClueCards(state);
     }
 
     E.getEvent06CandidateClues = function () {
@@ -1201,6 +1393,9 @@
     registerEvent01();
     registerEvent02();
     registerEvent07();
+    registerEvent10();
+    registerEvent11();
+    registerEvent12();
     registerEvent05();
     registerEvent04();
     registerEvent06();
